@@ -1,3 +1,9 @@
+## [3.12.0](https://github.com/improvemess/habits-mcp-server/compare/v3.11.0...v3.12.0) (2026-12-12)
+
+### Features
+
+* tool habits_share_write_status and pending days in entry results ([#73](https://github.com/improvemess/habits-mcp-server/issues/73)) ([f787d7e](https://github.com/improvemess/habits-mcp-server/commit/f787d7efcc2db68b7f162c9606b168fcf18025b3))
+
 ## [3.11.0](https://github.com/improvemess/habits-mcp-server/compare/v3.10.0...v3.11.0) (2026-12-12)
 
 ### Features
