@@ -1,3 +1,9 @@
+## [3.11.0](https://github.com/improvemess/habits-mcp-server/compare/v3.10.0...v3.11.0) (2026-12-12)
+
+### Features
+
+* tool habits_share_set_entry to record entries in shared habits ([#71](https://github.com/improvemess/habits-mcp-server/issues/71)) ([bb8932c](https://github.com/improvemess/habits-mcp-server/commit/bb8932c013d21794e61ab2953b383a2989867dc7))
+
 ## [3.10.0](https://github.com/improvemess/habits-mcp-server/compare/v3.9.0...v3.10.0) (2026-12-12)
 
 ### Features
