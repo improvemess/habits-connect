@@ -176,6 +176,22 @@ Implemented in `src/inbox/inbox-service.ts` (`InboxService`), called at the star
   key and token, also for an entry that came from an invite link.
 - A stale key without a new grant shows as status `stale-key` ("ask the sharer to share again").
 
+## Recording entries
+
+As a friend this server can also ask to record an entry, if the owner allows it for this friend
+and habit. The protocol is in habits-server `docs/link-less-sharing.md`, section 17, and is the
+same as for a human friend; the client side is `WriteClientService` of
+`@improvemess/lib-habits-share`.
+
+- `habits_share_set_entry` needs the scopes `habits-share:write` and `habits-share:read`.
+- The request is sealed with the share key and signed with the identity in the vault. The share key
+  alone is not enough to write.
+- It needs what a grant leaves behind: the pinned friend and the key revision of the share. Shares
+  from invite links have neither.
+- The owner's app decides. Only an answer signed by a device of the owner counts as `applied` or
+  anything else; without one the request is `pending`.
+- This server stores nothing about a request. The `requestId` in the answer makes a retry safe.
+
 ## Implications
 
 | Topic                             | Implication                                                                                                                                                                                           |
@@ -190,6 +206,7 @@ Implemented in `src/inbox/inbox-service.ts` (`InboxService`), called at the star
 | Several clients, one connect code | One vault means one identity. All clients see the same shares and friends.                                                                                                                            |
 | Secret rotation                   | Rotating `JWT_SECRET` only invalidates tokens. The connect code derives the vault key, so identity and friendships survive.                                                                           |
 | Other habits-servers              | Every habits-server a sharer uses needs its own registered identity. The SSRF guard and limits apply to every call.                                                                                   |
+| Writing                           | A friend's permission lets this server, so also its operator, submit entries. See the [threat model](threat-model.md).                                                                                |
 | Abuse                             | Friend codes are single-use and expiring, and the user confirms friend requests in the app. Rate limits apply on this side too.                                                                       |
 
 ## Invite links

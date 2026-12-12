@@ -11,6 +11,7 @@ export const de: Texts = {
     how: [
       'Dieser Server verhält sich wie ein Freund in der App Improvemess Habits. Freunde teilen Gewohnheiten mit ihm, nachdem du ihn mit einem Freundeslink hinzugefügt hast.',
       'Während er eine Anfrage von dir bearbeitet, hat er die Schlüssel und liest die geteilten Gewohnheiten, und seine Betreiber können das auch. Der Sync-Server von Improvemess Habits kann das nicht: Er sieht nur verschlüsselte Daten.',
+      'Wenn ein Freund es für eine Gewohnheit erlaubt, kann eine App, der du das Erfassen von Einträgen erlaubt hast, dort um einen Eintrag bitten. Die App des Freundes entscheidet, was übernommen wird. Die Betreiber dieses Servers könnten solche Anfragen in deinem Namen senden.',
       'Er speichert eine verschlüsselte Liste dessen, was mit dir geteilt wird. Dein Passwort und deine Gewohnheiten werden nicht gespeichert.',
     ],
     more: 'Datenschutz und Vertrauensmodell',
@@ -24,7 +25,7 @@ export const de: Texts = {
     and: 'und',
     onlyRead: 'Deine Gewohnheiten kann sie nicht ändern.',
     write:
-      'Sie darf außerdem in geteilten Gewohnheiten Einträge machen (Tag abhaken, Wert setzen), wenn deren Besitzer das erlaubt.',
+      'Sie darf außerdem in geteilten Gewohnheiten Einträge erfassen (Tag abhaken, Wert setzen), wenn deren Besitzer das erlaubt.',
     newTitle: 'Zum ersten Mal hier',
     newLabel: 'Dein neues Passwort, nur jetzt sichtbar',
     copy: 'Kopieren',
@@ -57,6 +58,7 @@ export const de: Texts = {
       'Auf dem Server gespeichert: eine zufällig aussehende Kennung, abgeleitet aus dem Passwort, und die verschlüsselte Liste dessen, was mit dir geteilt wird (samt Schlüsseln). Sonst nichts.',
       'Nicht gespeichert: dein Passwort, der Schlüssel zur Liste, deine Gewohnheiten, deine Anmeldungen.',
       'Während du eine verbundene App nutzt, steckt der Schlüssel in ihrer Anmeldung; der Server entschlüsselt Gewohnheiten nur, um eine Anfrage zu beantworten.',
+      'Wenn ein Freund es erlaubt, kann dieser Server dessen App bitten, in einer geteilten Gewohnheit einen Eintrag zu erfassen. Seine Betreiber könnten das in deinem Namen tun. Er behält keine Kopie des Eintrags.',
       'Wenn du diesen Server in der App als Freund hinzufügst, enthält die verschlüsselte Liste auch einen Geräteschlüssel für dich, und der Sync-Server erfährt, wer mit wem befreundet ist. Gewohnheiten lesen kann er trotzdem nicht.',
     ],
     full: 'Die vollständige Datenschutzerklärung (Englisch)',
