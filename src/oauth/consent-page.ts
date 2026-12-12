@@ -10,7 +10,7 @@ import { banner, card } from '../web/ui/components.js';
 import { escapeHtml } from '../web/ui/escape.js';
 import { layout } from '../web/ui/layout.js';
 import { trustStatement } from '../web/pages/trust.js';
-import { SCOPE_MANAGE, SCOPE_READ } from './scopes.js';
+import { SCOPE_MANAGE, SCOPE_READ, SCOPE_WRITE } from './scopes.js';
 
 const COOKIE_MAX_AGE_MS = 15 * 60 * 1000;
 
@@ -69,6 +69,8 @@ export interface ConsentView {
   scopes: string[];
   /** Where the answer is sent: the client's redirect target. */
   redirectHost: string;
+  /** The user ticked the write box before a refused submit; it is never ticked otherwise. */
+  writeChecked?: boolean;
   /** Why the last submit was refused. */
   error?: 'codeError' | 'confirmMissing';
 }
@@ -91,6 +93,12 @@ export function renderConsentPage(
     `class="visually-hidden" tabindex="-1" aria-hidden="true" readonly>`;
   const message = view.error === 'codeError' ? t.codeError : t.consent.confirmMissing;
   const error = view.error === undefined ? '' : banner('error', message, 'alert');
+  // Its own consent: an unticked box per form, instead of the "cannot change" promise.
+  const asksWrite = view.scopes.includes(SCOPE_WRITE);
+  const write = asksWrite
+    ? `<label class="check"><input type="checkbox" name="write" value="yes"` +
+      `${view.writeChecked === true ? ' checked' : ''}><span>${t.consent.write}</span></label>`
+    : '';
   const code = escapeHtml(view.newCode);
   const address = escapeHtml(new URL('/friend', config.publicBaseUrl).href);
   res.send(
@@ -98,8 +106,8 @@ export function renderConsentPage(
       lang: languageOf(res.req),
       title: t.appTitle,
       body:
-        `<p><strong>${client}</strong> ${t.consent.wants} ${permissions(view.scopes, t.consent)}. ` +
-        `${t.consent.onlyRead}</p>` +
+        `<p><strong>${client}</strong> ${t.consent.wants} ${permissions(view.scopes, t.consent)}.` +
+        `${asksWrite ? '' : ` ${t.consent.onlyRead}`}</p>` +
         trustStatement(t, [t.consent.returnsTo.replace('{host}', escapeHtml(view.redirectHost))]) +
         error +
         `<h3>${t.consent.newTitle}</h3>` +
@@ -114,6 +122,7 @@ export function renderConsentPage(
               `<button id="copy" class="btn" type="button" hidden>${t.consent.copy}</button>` +
               `<p id="copy-status" class="small center" role="status"></p>` +
               `<p class="small muted">${t.consent.keep}</p>` +
+              write +
               `<button class="btn primary" type="submit" name="confirm" value="yes">${t.consent.create}</button>`,
           ),
         ) +
@@ -125,6 +134,7 @@ export function renderConsentPage(
               `<div class="field"><label for="code">${t.consent.password}</label>` +
               `<input id="code" type="password" name="code" required maxlength="200" ` +
               `autocomplete="current-password" spellcheck="false"></div>` +
+              write +
               `<button class="btn" type="submit">${t.consent.connect}</button>`,
           ),
         ) +

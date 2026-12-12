@@ -116,7 +116,11 @@ only):
 3. The client exchanges the authorization code at `/token` and later refreshes tokens
    (`refresh_token` grant; every exchange issues a new pair).
 
-Scopes: `habits-share:read` and `habits-share:manage` (all granted when none is requested).
+Scopes: `habits-share:read`, `habits-share:manage` and `habits-share:write` (recording entries).
+When none is requested, `read` and `manage` are granted. `write` is never part of that default: a
+client has to request it (next to another scope) and the user has to tick its own box on the
+consent page. A refresh cannot add it, so existing connections have to connect again. No tool uses
+it yet.
 
 Design notes:
 

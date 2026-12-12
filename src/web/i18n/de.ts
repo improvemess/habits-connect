@@ -23,6 +23,8 @@ export const de: Texts = {
       'verwalten, was mit ihr geteilt ist (neue Gewohnheiten annehmen, entfernen und löschen)',
     and: 'und',
     onlyRead: 'Deine Gewohnheiten kann sie nicht ändern.',
+    write:
+      'Sie darf außerdem in geteilten Gewohnheiten Einträge machen (Tag abhaken, Wert setzen), wenn deren Besitzer das erlaubt.',
     newTitle: 'Zum ersten Mal hier',
     newLabel: 'Dein neues Passwort, nur jetzt sichtbar',
     copy: 'Kopieren',

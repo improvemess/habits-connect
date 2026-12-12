@@ -20,7 +20,7 @@ import { StatelessClientStore } from './client-store.js';
 import { sealConsentRequest, type ConsentClaims } from './consent-request.js';
 import { newCsrfNonce, renderConsentPage, setConsentCookie } from './consent-page.js';
 import { generateConnectCode } from '../connect-code/connect-code.js';
-import { SUPPORTED_SCOPES } from './scopes.js';
+import { DEFAULT_SCOPES, SCOPE_WRITE, SUPPORTED_SCOPES } from './scopes.js';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   issueAccessToken,
@@ -58,9 +58,13 @@ export class HabitsOAuthProvider implements OAuthServerProvider {
     res: Response,
   ): Promise<void> {
     const requested = params.scopes ?? [];
-    const scopes = requested.length === 0 ? [...SUPPORTED_SCOPES] : requested;
+    const scopes = requested.length === 0 ? [...DEFAULT_SCOPES] : requested;
     if (!scopes.every((s) => SUPPORTED_SCOPES.includes(s))) {
       throw new InvalidScopeError('Unsupported scope requested');
+    }
+    // The user may leave the write box unticked, which must not leave a token without any scope.
+    if (scopes.every((s) => s === SCOPE_WRITE)) {
+      throw new InvalidScopeError(`${SCOPE_WRITE} needs another scope next to it`);
     }
     this.assertResource(params.resource);
 

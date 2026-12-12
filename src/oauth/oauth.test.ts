@@ -14,6 +14,7 @@ import {
   pkcePair,
   registerClient,
   submitConsent,
+  type Tokens,
 } from '../__tests__/oauth-flow.js';
 import { verifyAccessTokenClaims } from './tokens.js';
 import { openToken, sealToken } from './token-codec.js';
@@ -36,7 +37,11 @@ describe('metadata', () => {
     const prm = await request(app).get('/.well-known/oauth-protected-resource/mcp').expect(200);
     expect(prm.body.resource).toBe('http://localhost:3000/mcp');
     expect(prm.body.authorization_servers).toEqual(['http://localhost:3000/']);
-    expect(prm.body.scopes_supported).toEqual(['habits-share:read', 'habits-share:manage']);
+    expect(prm.body.scopes_supported).toEqual([
+      'habits-share:read',
+      'habits-share:manage',
+      'habits-share:write',
+    ]);
 
     const as = await request(app).get('/.well-known/oauth-authorization-server').expect(200);
     expect(as.body.code_challenge_methods_supported).toEqual(['S256']);
@@ -410,6 +415,105 @@ describe('refresh tokens', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(Date.now() + 31 * 24 * 60 * 60 * 1000);
     await refresh(clientId, tokens.refresh_token).expect(400);
+  });
+});
+
+describe('write scope', () => {
+  const ALL = 'habits-share:read habits-share:manage habits-share:write';
+  const BASE = 'habits-share:read habits-share:manage';
+
+  async function authorize(
+    scope: string | undefined,
+    form: Record<string, string>,
+  ): Promise<{ clientId: string; tokens: Tokens; html: string }> {
+    const clientId = await registerClient(app);
+    const { verifier, challenge } = pkcePair();
+    const page = await openConsent(app, clientId, challenge, scope === undefined ? {} : { scope });
+    const res = await submitConsent(app, page, { mode: 'create', confirm: 'yes', ...form }).expect(
+      302,
+    );
+    const code = codeFromRedirect(res.headers['location'] as string);
+    const token = await exchangeCode(app, clientId, code, verifier).expect(200);
+    return { clientId, tokens: token.body as Tokens, html: page.html };
+  }
+
+  function refresh(clientId: string, token: string, scope?: string): request.Test {
+    return request(app)
+      .post('/token')
+      .type('form')
+      .send({
+        grant_type: 'refresh_token',
+        client_id: clientId,
+        refresh_token: token,
+        ...(scope !== undefined && { scope }),
+      });
+  }
+
+  async function scopesOf(tokens: Tokens): Promise<string> {
+    return (await verifyAccessTokenClaims(tokens.access_token)).scopes.join(' ');
+  }
+
+  it('is not part of the default set, even if the form claims the box was ticked', async () => {
+    const { tokens, html } = await authorize(undefined, { write: 'yes' });
+    expect(html).not.toContain('name="write"');
+    expect(html).toContain('It cannot change your habits.');
+    expect(tokens.scope).toBe(BASE);
+    expect(await scopesOf(tokens)).toBe(BASE);
+  });
+
+  it('is asked for by its own unticked box and left out unless that is ticked', async () => {
+    const { tokens, html } = await authorize(ALL, {});
+    expect(html.match(/type="checkbox" name="write" value="yes">/g)).toHaveLength(2);
+    expect(html).toContain('record entries');
+    expect(html).not.toContain('It cannot change your habits.');
+    expect(tokens.scope).toBe(BASE);
+    expect(await scopesOf(tokens)).toBe(BASE);
+  });
+
+  it('is granted with the box ticked and survives a refresh', async () => {
+    const { tokens, clientId } = await authorize(ALL, { write: 'yes' });
+    expect(await scopesOf(tokens)).toBe(ALL);
+    const res = await refresh(clientId, tokens.refresh_token).expect(200);
+    expect(await scopesOf(res.body as Tokens)).toBe(ALL);
+  });
+
+  it.each([
+    ['was never requested', undefined],
+    ['was requested but not ticked', ALL],
+  ])('is never added by a refresh when it %s', async (_name, scope) => {
+    const { tokens, clientId } = await authorize(scope, {});
+    const widen = await refresh(clientId, tokens.refresh_token, ALL).expect(400);
+    expect(widen.body.error).toBe('invalid_scope');
+    const silent = await refresh(clientId, tokens.refresh_token).expect(200);
+    expect(await scopesOf(silent.body as Tokens)).toBe(BASE);
+  });
+
+  it('keeps the tick after a refused submit, and never ticks it on its own', async () => {
+    const clientId = await registerClient(app);
+    const page = await openConsent(app, clientId, pkcePair().challenge, { scope: ALL });
+    const wrong = { mode: 'existing', code: 'nope' };
+    const ticked = await submitConsent(app, page, { ...wrong, write: 'yes' }).expect(400);
+    expect(ticked.text).toContain('name="write" value="yes" checked');
+    const unticked = await submitConsent(app, page, wrong).expect(400);
+    expect(unticked.text).not.toContain('checked');
+  });
+
+  it('cannot be requested on its own', async () => {
+    const clientId = await registerClient(app);
+    const res = await request(app)
+      .get('/authorize')
+      .query({
+        response_type: 'code',
+        client_id: clientId,
+        redirect_uri: REDIRECT_URI,
+        code_challenge: pkcePair().challenge,
+        code_challenge_method: 'S256',
+        scope: 'habits-share:write',
+      })
+      .expect(302);
+    expect(new URL(res.headers['location'] as string).searchParams.get('error')).toBe(
+      'invalid_scope',
+    );
   });
 });
 
