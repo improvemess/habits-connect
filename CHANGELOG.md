@@ -1,3 +1,9 @@
+## [3.12.1](https://github.com/improvemess/habits-mcp-server/compare/v3.12.0...v3.12.1) (2026-12-12)
+
+### Bug Fixes
+
+* say in web pages and docs that entries can be recorded if the owner allows it ([#72](https://github.com/improvemess/habits-mcp-server/issues/72)) ([62fab23](https://github.com/improvemess/habits-mcp-server/commit/62fab235ddbb3c9cef2a24ce7bd940aaaf0f0fed))
+
 ## [3.12.0](https://github.com/improvemess/habits-mcp-server/compare/v3.11.0...v3.12.0) (2026-12-12)
 
 ### Features
