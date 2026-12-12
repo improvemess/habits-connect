@@ -1,4 +1,8 @@
-import { ShareSyncService, type HabitOverviewService } from '@improvemess/lib-habits-share';
+import {
+  ShareSyncService,
+  WriteClientService,
+  type HabitOverviewService,
+} from '@improvemess/lib-habits-share';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -126,7 +130,15 @@ export function createApp(options: AppOptions = {}): express.Application {
     '/mcp',
     express.json({ limit: '1mb' }),
     createMcpRouter({
-      deps: { vaultStore, shares, habitOverview, inbox, limits },
+      deps: {
+        vaultStore,
+        shares,
+        habitOverview,
+        inbox,
+        identities,
+        writes: WriteClientService.createInstance(syncService),
+        limits,
+      },
       registerTools: options.registerTools ?? defaultRegisterTools,
       verifier: provider,
       resourceUrl,

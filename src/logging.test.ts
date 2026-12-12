@@ -8,6 +8,7 @@ import { deriveFromConnectCode } from './vault/derive.js';
 import { MemoryVaultStore } from './vault/memory-vault-store.js';
 import { bearer } from './__tests__/auth.js';
 import { updateShares } from './vault/update-shares.js';
+import { SCOPE_READ, SCOPE_WRITE } from './oauth/scopes.js';
 
 const KEY = 'SENTINELSHAREKEY0123456789';
 const INVITE = `https://habits.example.com/invite/SENTINELINVITECODE#k=${KEY}&v=1`;
@@ -97,6 +98,23 @@ describe('logging hygiene', () => {
     await call('list_shares', {});
     await call('habits_share_list', {});
     await call('habits_share_get_entries', { habit: SHARE_ID });
+    // Without and with the write scope; the latter reaches the habits-server.
+    const entry = { habit: SHARE_ID, date: '2026-01-01', done: true, requestId: BODY_SECRET };
+    await call('habits_share_set_entry', entry);
+    const writeAuth = await bearer(blob, [SCOPE_READ, SCOPE_WRITE]);
+    await request(app)
+      .post('/mcp')
+      .set('Accept', 'application/json, text/event-stream')
+      .set('Authorization', writeAuth)
+      .send({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'habits_share_set_entry',
+          arguments: { ...entry, requestId: undefined },
+        },
+      });
     await call('remove_share', { share: SHARE_ID });
     await call('delete_all_shares', { confirm: true });
     await call('delete_all_shares', { confirm: BODY_SECRET });
@@ -184,6 +202,7 @@ describe('logging hygiene', () => {
       Buffer.from(blob.blobKey).toString('hex'),
       Buffer.from(blob.blobKey).toString('base64url'),
       tokens.access_token,
+      writeAuth.slice('Bearer '.length),
       tokens.refresh_token,
       cookie.split('=')[1] ?? 'x',
       csrf,
