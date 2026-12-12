@@ -23,6 +23,8 @@ export const en = {
     manage: 'manage what is shared with it (accept new habits, remove and delete them)',
     and: 'and',
     onlyRead: 'It cannot change your habits.',
+    write:
+      'Also let it record entries (check off a day, set a value) in shared habits whose owner allows that.',
     newTitle: 'First time here',
     newLabel: 'Your new password, shown only now',
     copy: 'Copy',

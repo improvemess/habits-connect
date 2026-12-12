@@ -65,6 +65,10 @@ not know it, and it is not stored. It cannot be reset.
   password and therefore see the same shares: for example, use the same one for the assistant in
   your browser and for the one on your laptop.
 
+If the application also asks to record entries (check off a day, set a value), there is a separate
+box for that. It is not ticked: without your tick the application can only do the rest. A
+connection you made earlier does not get this permission by itself; connect it again for it.
+
 Allowing also signs you in on `<instance>/friend` in the same browser, so you can continue there
 with adding your phone.
 

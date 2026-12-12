@@ -176,6 +176,21 @@ share key in the clear.
   as `stale-key`, so a revoked friend's data stops at habits-server; this cannot take back what was
   already decrypted.
 
+## Write access
+
+**Whoever can open the vault can now also sign writes.** A write request (an entry for a shared
+habit) is signed with the identity private key in the vault. So the operator, during a request or
+with changed code, and anyone holding both the connect code and the stored blob can submit entries
+in the user's name, not only read. The owner's phone still decides: it applies an entry only for a
+friend and habit it was allowed for.
+
+The scope `habits-share:write` limits what a connected app can do through this server, not what the
+vault key can do:
+
+- It is never granted by default. The client must request it and the user must tick its own,
+  unticked box on the consent page.
+- A refresh cannot add it. Connections made before it existed need a new consent.
+
 ## Web session started on consent
 
 Allowing an app on the consent page also starts the web session of `/friend`, so the user does not

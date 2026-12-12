@@ -9,6 +9,7 @@ import { readConsentCookie, renderConsentPage, type ConsentView } from './consen
 import { renderMessagePage, renderPrivacyPage } from '../web/pages/message-page.js';
 import { texts } from '../web/i18n/language.js';
 import type { HabitsOAuthProvider } from './provider.js';
+import { SCOPE_WRITE } from './scopes.js';
 
 function field(req: Request, name: string): string {
   const body = req.body as Record<string, unknown> | undefined;
@@ -83,6 +84,7 @@ export function createConsentRouter(provider: HabitsOAuthProvider, secureCookies
       return;
     }
 
+    const write = field(req, 'write') === 'yes';
     const view = (error: ConsentView['error']): void =>
       renderConsentPage(
         res.status(400),
@@ -92,6 +94,7 @@ export function createConsentRouter(provider: HabitsOAuthProvider, secureCookies
           newCode: claims.newCode,
           scopes: claims.scopes,
           redirectHost: new URL(claims.redirectUri).host,
+          writeChecked: write,
           error,
         },
         new URL(claims.redirectUri).origin,
@@ -119,7 +122,9 @@ export function createConsentRouter(provider: HabitsOAuthProvider, secureCookies
       return;
     }
     const blob = deriveFromConnectCode(bytes);
-    const code = provider.completeConsent(claims, blob);
+    // Requested is not granted: writing needs the ticked box. A refresh can never add it later.
+    const scopes = claims.scopes.filter((scope) => scope !== SCOPE_WRITE || write);
+    const code = provider.completeConsent({ ...claims, scopes }, blob);
     // The user just proved they hold the password, in this browser: /friend opens signed in.
     // The client never sees this cookie. See docs/threat-model.md.
     await startSession(res, blob, secureCookies);
