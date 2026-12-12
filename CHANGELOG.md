@@ -1,3 +1,9 @@
+## [3.10.0](https://github.com/improvemess/habits-mcp-server/compare/v3.9.0...v3.10.0) (2026-12-12)
+
+### Features
+
+* add OAuth scope habits-share:write with its own consent ([#70](https://github.com/improvemess/habits-mcp-server/issues/70)) ([ad31495](https://github.com/improvemess/habits-mcp-server/commit/ad314953edc25677c2a97c7c95bc41125eda473e))
+
 ## [3.9.0](https://github.com/improvemess/habits-mcp-server/compare/v3.8.0...v3.9.0) (2026-12-12)
 
 ### Features
