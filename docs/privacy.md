@@ -16,7 +16,9 @@ the software; the operator may add to it. Ask the operator who they are and how 
   of this server for you, your friendships with the people who share with you, which shares they
   grant to this identity and when it signs in. It does not learn share keys: grants are sealed to
   the identity key, which only you (and, while a request runs, the operator) can open. It also
-  stores the name of this server that you chose (default "AI assistant").
+  stores the name of this server that you chose (default "AI assistant"). If you let an assistant
+  record entries, habits-server relays them to the owner's app encrypted: it sees that and when a
+  request was sent for a share, not its content. This server keeps no copy.
 - **The AI provider and client** you connect receive the data the assistant
   reads for you and the text you type.
   Their own privacy terms apply.

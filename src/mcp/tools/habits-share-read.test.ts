@@ -124,9 +124,9 @@ describe('habits_share_list', () => {
     const { result } = await call(app, auth, 'habits_share_list');
     expect(result?.content[0]?.text).toBe(
       [
-        'shareId\tlabel\tsharedBy\tstatus\tname\tcurrentStatus\tcurrentStreakDays',
-        'a\ta\t\tactive\tHabit a\tYES\t3',
-        'b\tb\t\tactive\tHabit b\tYES\t3',
+        'shareId\tlabel\tsharedBy\tstatus\tname\twritable\tcurrentStatus\tcurrentStreakDays',
+        'a\ta\t\tactive\tHabit a\tno\tYES\t3',
+        'b\tb\t\tactive\tHabit b\tno\tYES\t3',
       ].join('\n'),
     );
     expect(listShares).toHaveBeenCalledWith([
@@ -255,6 +255,7 @@ describe('habits_share_list', () => {
       ['delete_all_shares', false, true],
       ['habits_share_list', true, true],
       ['habits_share_get_entries', true, true],
+      ['habits_share_set_entry', false, true],
     ]);
     expect(
       result.tools.filter((t) => t.annotations?.['destructiveHint'] === true).map((t) => t.name),
@@ -304,6 +305,7 @@ describe('habits_share_get_entries', () => {
     shareId: 'a',
     label: 'Run',
     status: 'active',
+    kind: undefined,
     revision: 7,
     entries: [
       { date: '2026-02-01', state: 'YES', value: undefined },
@@ -326,8 +328,8 @@ describe('habits_share_get_entries', () => {
       from: '2026-02-01',
     });
     expect(result?.content[0]?.text).toBe(
-      'shareId\tlabel\tsharedBy\tstatus\trevision\tcurrentStatus\tlastCheckInDate\tcurrentStreakDays\tcompletionRateLast30Days\tname\ttype\tunit\ttarget\ttargetType\ttargetUpper\tfrequency\n' +
-        'a\tRun\t\tactive\t7\tYES\t2026-02-01\t3\t0.5\t\t\t\t\t\t\t',
+      'shareId\tlabel\tsharedBy\tstatus\twritable\tkind\trevision\tcurrentStatus\tlastCheckInDate\tcurrentStreakDays\tcompletionRateLast30Days\tname\ttype\tunit\ttarget\ttargetType\ttargetUpper\tfrequency\n' +
+        'a\tRun\t\tactive\tno\t\t7\tYES\t2026-02-01\t3\t0.5\t\t\t\t\t\t\t',
     );
     expect(result?.content[1]?.text).toBe(
       'date\tstate\tvalue\n2026-02-01\tYES\t\n2026-02-02\tSKIP\t2',
@@ -552,7 +554,7 @@ describe('habits_share_get_entries by name and friend', () => {
       to: '2026-12-07',
     });
     expect(result.isError).toBeUndefined();
-    expect(text).toContain('a\ta\tAnna\tactive\t3\t');
+    expect(text).toContain('a\ta\tAnna\tactive\tno\tMEASURABLE\t3\t');
     expect(text).toContain('Running\tNUMERICAL\tkm\t5\tAT_LEAST\t\t1 per 1 days');
     expect(result.content[1]?.text).toBe(
       'date\tstate\tvalue\n2026-12-01\tVALUE\t5\n2026-12-02\tVALUE\t6',

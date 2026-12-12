@@ -17,18 +17,20 @@ import { CARD_TOOL_META, registerHabitCard } from '../apps/habit-card.js';
 import { redactSecrets, toShareConfigs, type HabitDetails } from '../../habits/overview.js';
 import { SCOPE_MANAGE, SCOPE_READ } from '../../oauth/scopes.js';
 import { openVault, VaultDecryptError, type VaultLimits } from '../../vault/seal.js';
+import { emptyVault, type VaultDocument } from '../../vault/vault-document.js';
 import type { VaultStore } from '../../vault/vault-store.js';
 import type { InboxService } from '../../inbox/inbox-service.js';
 import { hasMcpScope, requireMcpBlob, requireMcpScope } from '../auth-context.js';
 import { inboxNotice } from './inbox-notice.js';
 import { FRIEND_PAGE, NOTHING_SHARED } from './wording.js';
 
-const DEFAULT_LIST_FIELDS: (keyof HabitListItem)[] = [
+const DEFAULT_LIST_FIELDS: (keyof HabitListItem | 'writable')[] = [
   'shareId',
   'label',
   'sharedBy',
   'status',
   'name',
+  'writable',
   'currentStatus',
   'currentStreakDays',
 ];
@@ -43,7 +45,7 @@ interface Subject {
 type Mapped = { status: 'revoked' | 'stale-key'; advice: (subject: Subject) => string };
 
 /** `"Running" from Anna (share id x)`; without a name the id alone says which one is meant. */
-function describeSubject({ shareId, label, name, sharedBy }: Subject): string {
+export function describeSubject({ shareId, label, name, sharedBy }: Subject): string {
   const title = name ?? (label === shareId ? undefined : label);
   const what = title === undefined ? 'A shared habit' : `"${title}"`;
   const from = sharedBy === undefined ? '' : ` from ${sharedBy}`;
@@ -78,6 +80,14 @@ function mapFailure(reason: string | undefined): Mapped | undefined {
   }
 }
 
+/** The failure of reading one habit that the user can act on, if it is one. */
+export function mapReadError(err: unknown): Mapped | undefined {
+  if (err instanceof ShareAccessError) {
+    return mapFailure(err.reason);
+  }
+  return err instanceof DecryptionFailedError ? mapFailure('stale-key') : undefined;
+}
+
 /** Without the read scope nothing is fetched or decrypted: only what the vault itself holds. */
 const STORED_FIELDS = ['shareId', 'label', 'sharedBy', 'serverHost', 'addedAt'];
 
@@ -90,8 +100,13 @@ const fieldsInput = z
 
 const UNKNOWN_HABIT = 'Unknown shared habit. See habits_share_list for what is shared.';
 
+/** Whether the friend allows recording entries in this habit. */
+function writableText(permissions: HabitListItem['permissions']): string {
+  return permissions?.includes('write') === true ? 'yes' : 'no';
+}
+
 /** Names and texts come from friends: no tabs or line breaks inside a table. */
-function cellText(value: unknown): string {
+export function cellText(value: unknown): string {
   return tsvCell(value).replace(/\s+/g, ' ');
 }
 
@@ -102,6 +117,8 @@ function summaryTable(result: HabitDetails): string {
     label: result.label,
     sharedBy: result.sharedBy,
     status: result.status,
+    writable: writableText(result.permissions),
+    kind: result.kind,
     revision: result.revision,
     currentStatus: result.currentStatus,
     lastCheckInDate: result.lastCheckInDate,
@@ -123,7 +140,7 @@ function summaryTable(result: HabitDetails): string {
   );
 }
 
-function text(
+export function text(
   message: string,
   isError = false,
 ): { content: { type: 'text'; text: string }[]; isError?: true } {
@@ -136,7 +153,9 @@ function text(
 /** What the vault knows about a share besides its credentials, for optional columns. */
 type Stored = Map<string, { serverHost: string; addedAt: string }>;
 
-type Loaded = { shares: ShareConfig[]; stored: Stored } | { failure: ReturnType<typeof text> };
+type Loaded =
+  | { shares: ShareConfig[]; stored: Stored; doc: VaultDocument }
+  | { failure: ReturnType<typeof text> };
 
 function hostOf(url: string): string {
   try {
@@ -147,7 +166,9 @@ function hostOf(url: string): string {
 }
 
 /** The answer when the habit the user means is not exactly one. */
-function describeSearch(search: Exclude<HabitSearch, { kind: 'found' }>): ReturnType<typeof text> {
+export function describeSearch(
+  search: Exclude<HabitSearch, { kind: 'found' }>,
+): ReturnType<typeof text> {
   if (search.kind === 'unknown-friend') {
     const friends =
       search.friends.length === 0
@@ -168,11 +189,11 @@ function describeSearch(search: Exclude<HabitSearch, { kind: 'found' }>): Return
     : text(`No shared habit matches. These are shared with you:\n${table}`, true);
 }
 
-async function loadShares(vaultStore: VaultStore, limits?: VaultLimits): Promise<Loaded> {
+export async function loadShares(vaultStore: VaultStore, limits?: VaultLimits): Promise<Loaded> {
   const { blobId, blobKey } = requireMcpBlob();
   const sealed = await vaultStore.get(blobId);
   if (sealed === undefined) {
-    return { shares: [], stored: new Map() };
+    return { shares: [], stored: new Map(), doc: emptyVault() };
   }
   try {
     const doc = openVault(sealed, blobKey, blobId, limits);
@@ -183,7 +204,7 @@ async function loadShares(vaultStore: VaultStore, limits?: VaultLimits): Promise
         { serverHost: hostOf(s.serverBaseUrl), addedAt: s.addedAt },
       ]),
     );
-    return { shares: toShareConfigs(doc), stored };
+    return { shares: toShareConfigs(doc), stored, doc };
   } catch (err) {
     if (err instanceof VaultDecryptError) {
       return {
@@ -214,8 +235,8 @@ export function registerReadTools(
       title: 'List shared habits',
       description:
         'List the habits friends share with you, with who shared each one and a status summary ' +
-        '(TSV). More fields: serverHost, addedAt, lastCheckInDate, completionRateLast30Days, ' +
-        'unit. Status "revoked" means it is no longer shared with you, "stale-key" that it has ' +
+        '(TSV). "writable" says whether the friend lets you record entries. More fields: ' +
+        'serverHost, addedAt, lastCheckInDate, completionRateLast30Days, unit, kind. Status "revoked" means it is no longer shared with you, "stale-key" that it has ' +
         'to be shared again; the text below the table says what to do. Friends share habits ' +
         `after adding this assistant as a friend in the app: ${FRIEND_PAGE}`,
       inputSchema: { fields: fieldsInput },
@@ -247,6 +268,7 @@ export function registerReadTools(
           return {
             ...h,
             ...loaded.stored.get(h.shareId),
+            writable: writableText(h.permissions),
             status: mapped?.status ?? h.status,
             error: h.error === undefined ? undefined : redactSecrets(h.error, loaded.shares),
           };
@@ -317,13 +339,7 @@ export function registerReadTools(
         if (err instanceof InvalidDateRangeError) {
           return text(err.message, true);
         }
-        const mapped = mapFailure(
-          err instanceof ShareAccessError
-            ? err.reason
-            : err instanceof DecryptionFailedError
-              ? 'stale-key'
-              : undefined,
-        );
+        const mapped = mapReadError(err);
         if (mapped !== undefined) {
           return text(`status: ${mapped.status}. ${mapped.advice(search.share)}`, true);
         }

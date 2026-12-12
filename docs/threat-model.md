@@ -191,6 +191,12 @@ vault key can do:
   unticked box on the consent page.
 - A refresh cannot add it. Connections made before it existed need a new consent.
 
+**Prompt injection.** Habit names and other text from friends or documents could tell an assistant
+to record something. The server cannot tell what the user asked for: the tool description asks the
+client to act only on the user's own request. What limits the damage is that the scope is off by
+default, the owner must allow writing per friend and habit, only a few recent days are accepted, the
+owner's own entry wins and the owner can undo.
+
 ## Web session started on consent
 
 Allowing an app on the consent page also starts the web session of `/friend`, so the user does not

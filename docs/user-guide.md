@@ -69,6 +69,10 @@ If the application also asks to record entries (check off a day, set a value), t
 box for that. It is not ticked: without your tick the application can only do the rest. A
 connection you made earlier does not get this permission by itself; connect it again for it.
 
+With it, you can ask the assistant to record a day in a habit whose owner allows that (the list
+shows such habits as writable). The assistant only sends a request: the owner's phone decides and
+applies it at its next sync, usually within 15 minutes.
+
 Allowing also signs you in on `<instance>/friend` in the same browser, so you can continue there
 with adding your phone.
 

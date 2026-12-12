@@ -34,6 +34,7 @@ was shared with them. Invite links are not supported.
 | -------------------------- | ----------------------------------- | -------------------------------------------------------- |
 | `habits_share_list`        | `habits-share:read` or `...:manage` | The habits friends share with you, with a status summary |
 | `habits_share_get_entries` | `habits-share:read`                 | The days of one shared habit                             |
+| `habits_share_set_entry`   | `habits-share:read` and `...:write` | Ask the owner's phone to record a day of a shared habit  |
 | `remove_share`             | `habits-share:manage`               | Remove a shared habit by share id or exact label         |
 | `delete_all_shares`        | `habits-share:manage`               | Delete everything shared with you (`confirm: true`)      |
 
@@ -64,6 +65,17 @@ only a small default set of columns is returned.
   `unit`, `target`, `targetType`, `targetUpper` and `frequency` to read the values, plus a table of
   entries (`date,state,value`). Streak and completion rate describe today, not the period. The
   period is applied after decryption; the habits-server does not learn it.
+
+### Recording entries
+
+`habits_share_set_entry` works on habits whose owner allows it (column `writable` of the read
+tools). Input: `habit`, optional `friend`, `date`, and what fits the habit's `kind`: `done`,
+`amount`, `durationMinutes` or `timeOfDay`; `mode` `set` (default) or `add`. The entry is sealed,
+signed with the identity of the vault and sent to the habits-server. The answer is `pending`, never
+done: the owner's phone decides and applies it at its next sync, usually within 15 minutes. To
+retry, pass the `requestId` of the answer again, so nothing is recorded twice. The server cannot
+tell what the user asked for; the tool description tells the assistant to act only on the user's
+own request.
 
 ### Habit card (MCP Apps)
 
@@ -119,8 +131,8 @@ only):
 Scopes: `habits-share:read`, `habits-share:manage` and `habits-share:write` (recording entries).
 When none is requested, `read` and `manage` are granted. `write` is never part of that default: a
 client has to request it (next to another scope) and the user has to tick its own box on the
-consent page. A refresh cannot add it, so existing connections have to connect again. No tool uses
-it yet.
+consent page. A refresh cannot add it, so existing connections have to connect again. Only
+`habits_share_set_entry` uses it.
 
 Design notes:
 
