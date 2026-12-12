@@ -6,15 +6,18 @@ import {
   ShareAccessError,
   ShareIdentityService,
   UnsupportedServerError,
+  WriteRequestService,
   WriteSubmitError,
   type HabitOverviewService,
   type ShareSyncService,
+  type WriteAckStatus,
 } from '@improvemess/lib-habits-share';
 import { createApp } from '../../app.js';
 import { bearer, newVaultIdentity } from '../../__tests__/auth.js';
 import { SCOPE_MANAGE, SCOPE_READ, SCOPE_WRITE } from '../../oauth/scopes.js';
 import { MemoryVaultStore } from '../../vault/memory-vault-store.js';
 import type { ShareEntry } from '../../vault/share-entry.js';
+import { openShares } from '../../vault/seal.js';
 import { updateVault } from '../../vault/update-shares.js';
 
 type ToolResult = { content: { text: string }[]; isError?: boolean };
@@ -80,6 +83,7 @@ interface Setup {
 
 async function setup(options: Setup = {}): Promise<{
   sync: Record<string, ReturnType<typeof vi.fn>>;
+  savedUndone: () => Promise<string[] | undefined>;
   call: (
     args?: object,
     name?: string,
@@ -137,6 +141,10 @@ async function setup(options: Setup = {}): Promise<{
   const auth = await bearer(vault, options.scopes ?? [SCOPE_READ, SCOPE_WRITE]);
   return {
     sync,
+    savedUndone: async () => {
+      const sealed = await store.get(vault.blobId);
+      return openShares(sealed as Uint8Array, vault.blobKey, vault.blobId)[0]?.undoneRequestIds;
+    },
     call: async (args = { done: true }, name = 'habits_share_set_entry') => {
       const res = await request(app)
         .post('/mcp')
@@ -308,6 +316,148 @@ describe('habits_share_set_entry', () => {
       expect(sync['submitWriteRequestOrFail']).not.toHaveBeenCalled();
     },
   );
+});
+
+type Item = { requestId: string; shareId: string; ack: object | null };
+
+/** A habits-server that keeps what was submitted and lets the owner answer it. */
+function relay(): {
+  sync: Record<string, unknown>;
+  items: Item[];
+  answer: (status: WriteAckStatus, signer?: typeof owner, reason?: string) => void;
+} {
+  const items: Item[] = [];
+  return {
+    items,
+    sync: {
+      submitWriteRequestOrFail: vi.fn((_s, _t, shareId: string, body: object) => {
+        const item = stored({ shareId, ...body }) as Item;
+        items.push(item);
+        return Promise.resolve(item);
+      }),
+      listWriteRequestsOrFail: vi.fn(() => Promise.resolve(items)),
+    },
+    answer: (status, signer = owner, reason): void => {
+      for (const item of items) {
+        const sealed = WriteRequestService.createInstance().sealAckOrFail({
+          serverBaseUrl: SERVER,
+          shareKey: Buffer.from(SHARE_KEY, 'base64url'),
+          shareId: item.shareId,
+          keyRevision: 2,
+          owner: signer,
+          sender: {
+            x25519PublicKey: b64(own.x25519.publicKey),
+            ed25519PublicKey: b64(own.ed25519.publicKey),
+          },
+          ack: { requestId: item.requestId, status, reason },
+        });
+        item.ack = { ...sealed, signerIdentityId: 'o-1', ackedAt: `${TODAY}T11:00:00.000Z` };
+      }
+    },
+  };
+}
+
+const STATUS = 'habits_share_write_status';
+
+describe('habits_share_write_status', () => {
+  it('reports a sent entry as pending until the owner answers', async () => {
+    const server = relay();
+    const { call } = await setup({ sync: server.sync });
+    await call({ done: true, timeOfDay: '07:15' });
+    const pending = (await call({}, STATUS)).text;
+    expect(pending).toContain('"Running" from Anna (share id a)');
+    expect(pending).toContain(`${TODAY}\tset done at 07:15\tpending`);
+    expect(pending).toContain('pending: not recorded yet');
+
+    server.answer('rejected', owner, 'not_allowed');
+    const answered = (await call({}, STATUS)).text;
+    expect(answered).toContain('\trejected\tnot_allowed\t');
+    expect(answered).toContain(`${TODAY}T11:00:00.000Z`);
+  });
+
+  it('does not count an answer that the pinned owner did not sign', async () => {
+    const server = relay();
+    const { call } = await setup({ sync: server.sync });
+    await call({ done: true });
+    server.answer('applied', lib.generateIdentity());
+    const { text } = await call({}, STATUS);
+    expect(text).toContain('\tpending\t');
+    expect(text).toContain('could not be verified');
+    expect(text).not.toContain('\tapplied\t');
+    expect((await call({}, 'habits_share_get_entries')).text).not.toContain('Pending, sent');
+  });
+
+  it('keeps undone final, also if the server shows applied again', async () => {
+    const server = relay();
+    const { call, savedUndone } = await setup({ sync: server.sync });
+    const requestId = randomUUID();
+    await call({ done: true, requestId });
+    server.answer('applied');
+    const applied = structuredClone(server.items[0]?.ack ?? null);
+    expect((await call({}, STATUS)).text).toContain('\tapplied\t');
+    server.answer('undone');
+    expect((await call({}, STATUS)).text).toContain('\tundone\t');
+    expect(await savedUndone()).toEqual([requestId]);
+
+    (server.items[0] as Item).ack = applied;
+    const again = (await call({}, STATUS)).text;
+    expect(again).toContain('\tundone\t');
+    expect(again).not.toContain('\tapplied\t');
+  });
+
+  it('says that an unanswered entry expired', async () => {
+    const server = relay();
+    const { call } = await setup({ sync: server.sync });
+    // Sent eight days ago; requests live for seven.
+    vi.setSystemTime(new Date('2026-12-04T12:00:00Z'));
+    await call({ done: true, date: '2026-12-04' });
+    vi.setSystemTime(new Date(`${TODAY}T12:00:00Z`));
+    expect((await call({}, STATUS)).text).toContain('Expired without an answer');
+    expect((await call({}, 'habits_share_get_entries')).text).not.toContain('Pending, sent');
+  });
+
+  it('says so if nothing is listed', async () => {
+    const { call } = await setup({ sync: relay().sync });
+    expect((await call({}, STATUS)).text).toContain('No sent entries are listed');
+  });
+
+  it.each([
+    [new UnsupportedServerError('writes-v1'), 'does not support recording entries'],
+    [new Error('boom reader-token-SECRET'), 'could not be fetched'],
+  ])('explains a failed listing: %s', async (error, message) => {
+    const { call } = await setup({
+      sync: { listWriteRequestsOrFail: vi.fn().mockRejectedValue(error) },
+    });
+    const { result, text, raw } = await call({}, STATUS);
+    expect(result.isError).toBe(true);
+    expect(text).toContain(message);
+    expect(raw).not.toContain('SECRET');
+    const entries = await call({}, 'habits_share_get_entries');
+    expect(entries.text).toContain('could not be checked');
+  });
+
+  it('needs the write scope', async () => {
+    const { call } = await setup({ scopes: [SCOPE_READ] });
+    expect((await call({}, STATUS)).raw).toContain('Missing scope');
+  });
+});
+
+describe('entry results', () => {
+  it('name the days with pending entries within the period', async () => {
+    const { call } = await setup({ sync: relay().sync });
+    await call({ done: true });
+    expect((await call({}, 'habits_share_get_entries')).text).toContain(
+      `not recorded yet: ${TODAY}.`,
+    );
+    const earlier = await call({ to: '2026-12-11' }, 'habits_share_get_entries');
+    expect(earlier.text).not.toContain('Pending, sent');
+  });
+
+  it('do not ask for sent entries without the write scope', async () => {
+    const { call, sync } = await setup({ sync: relay().sync, scopes: [SCOPE_READ] });
+    await call({}, 'habits_share_get_entries');
+    expect(sync['listWriteRequestsOrFail']).not.toHaveBeenCalled();
+  });
 });
 
 describe('writable habits', () => {

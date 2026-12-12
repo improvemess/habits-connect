@@ -3,18 +3,28 @@ import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
   OwnerKeyChangedError,
+  toTsv,
   UnsupportedServerError,
   WriteContentInvalidError,
   WriteSubmitError,
   type HabitKind,
   type ShareConfig,
   type SubmittedWrite,
+  type SubmittedWriteStatus,
+  type WriteRequest,
   type WriteOperation,
   type WriteState,
   type WriteSubmitFailureReason,
 } from '@improvemess/lib-habits-share';
 import { findHabit } from '../../habits/find-habit.js';
 import type { HabitDetails } from '../../habits/overview.js';
+import {
+  isWaiting,
+  listWrites,
+  pinnedShare,
+  rememberUndone,
+  writeTarget,
+} from '../../habits/writes.js';
 import { IdentityGoneError, NoIdentityError } from '../../identity/identity-service.js';
 import { SCOPE_READ, SCOPE_WRITE } from '../../oauth/scopes.js';
 import type { VaultBlob } from '../../shares/share-management.js';
@@ -127,25 +137,33 @@ const REFUSED: Record<WriteSubmitFailureReason, string> = {
   'rate-limited': 'Too many entries are waiting or were sent recently. Try again later.',
 };
 
+/** The failures of talking to the habits-server that submit and status share. */
+function describeAccessFailure(error: unknown): string | undefined {
+  if (error instanceof UnsupportedServerError) {
+    return 'The habits-server of this friend does not support recording entries yet.';
+  }
+  if (error instanceof OwnerKeyChangedError) {
+    return (
+      "The friend's keys do not match the ones you confirmed. Compare them again: " + FRIEND_PAGE
+    );
+  }
+  if (error instanceof NoIdentityError || error instanceof IdentityGoneError) {
+    return `This assistant has to be added as a friend again: ${FRIEND_PAGE}`;
+  }
+  return undefined;
+}
+
 /** User-facing text for a failed submit. Never includes upstream messages, keys or tokens. */
 function describeFailure(error: unknown, requestId: string): string {
   if (error instanceof WriteSubmitError) {
     return `Not sent. ${REFUSED[error.reason]}`;
   }
-  if (error instanceof UnsupportedServerError) {
-    return 'Not sent. The habits-server of this friend does not support recording entries yet.';
-  }
-  if (error instanceof OwnerKeyChangedError) {
-    return (
-      "Not sent. The friend's keys do not match the ones you confirmed. Compare them again: " +
-      FRIEND_PAGE
-    );
-  }
   if (error instanceof WriteContentInvalidError) {
     return 'Not sent. This entry does not fit the habit.';
   }
-  if (error instanceof NoIdentityError || error instanceof IdentityGoneError) {
-    return `Not sent. This assistant has to be added as a friend again: ${FRIEND_PAGE}`;
+  const access = describeAccessFailure(error);
+  if (access !== undefined) {
+    return `Not sent. ${access}`;
   }
   return (
     'The entry could not be sent, or the answer got lost. To try again, call with the same ' +
@@ -230,38 +248,33 @@ async function submit(
   if (problem !== undefined) {
     return text(`Not sent. ${problem}`, true);
   }
-  const entry = doc.shares.find((s) => s.shareId === share.shareId);
-  const friend = doc.friends.find(
-    (f) => f.serverBaseUrl === share.serverBaseUrl && f.friendId === entry?.friendId,
-  );
-  if (entry?.revision === undefined || friend === undefined) {
+  const pinned = pinnedShare(doc, share);
+  if (pinned?.entry.revision === undefined) {
     return text(
       `Not sent. ${subject} has to be shared with this assistant again before entries can be ` +
         `recorded: ${FRIEND_PAGE}`,
       true,
     );
   }
+  const { entry, friend } = pinned;
+  const keyRevision = pinned.entry.revision;
   const requestId = input.requestId ?? randomUUID();
   try {
-    const { identity, sessionToken } = await deps.identities.signIn(blob, share.serverBaseUrl);
+    const target = await writeTarget(deps.identities, blob, share, friend);
     const write = await deps.writes.submitOrFail({
-      serverBaseUrl: share.serverBaseUrl,
-      sessionToken,
-      identity,
-      friendshipId: friend.friendId,
-      ownerRoot: {
-        x25519PublicKey: friend.x25519PublicKey,
-        ed25519PublicKey: friend.ed25519PublicKey,
-      },
-      shareId: share.shareId,
-      shareKey: Buffer.from(share.key, 'base64url'),
-      keyRevision: entry.revision,
+      ...target,
+      keyRevision,
       kind: metadata.kind,
       requestId,
       date: input.date,
       ...content,
     });
-    return describeResult(write, subject, input.date, content);
+    // A retry may show an older answer of a request the owner undid since.
+    const current: SubmittedWrite = new Set(entry.undoneRequestIds).has(write.requestId)
+      ? { ...write, status: 'undone', reason: undefined }
+      : write;
+    await rememberUndone(deps, blob, entry, [current]);
+    return describeResult(current, subject, input.date, content);
   } catch (error) {
     return text(describeFailure(error, requestId), true);
   }
@@ -304,7 +317,117 @@ async function setEntry(
   return submit(deps, blob, loaded.doc, search.share, details, input);
 }
 
-/** `habits_share_set_entry`: asks the owner's phone to record one day of a shared habit. */
+const MEANING: Record<SubmittedWriteStatus, string> = {
+  pending: "not recorded yet, the owner's phone has not answered.",
+  applied: "the owner's phone recorded it.",
+  rejected: "not recorded, the owner's phone refused it (see reason).",
+  conflict: "not recorded, the owner's own entry for that day wins.",
+  superseded: 'not recorded, a newer entry from you for that day was applied.',
+  expired: 'not recorded, it was not processed in time.',
+  undone: 'the owner took it back.',
+};
+
+function clock(minutes: number): string {
+  const two = (n: number): string => String(n).padStart(2, '0');
+  return `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
+}
+
+/** What a request asked for, e.g. `set done at 07:15` or `add 2.5`. */
+function asked(request: WriteRequest, kind: HabitKind | undefined): string {
+  const { op, state, value, timeOfDay } = request;
+  const what = {
+    YES: 'done',
+    NO: 'not done',
+    UNKNOWN: 'no entry',
+    VALUE: kind === 'TIME_OF_DAY' && value !== undefined ? clock(value) : String(value),
+  }[state];
+  return `${op} ${what}${timeOfDay === undefined ? '' : ` at ${clock(timeOfDay)}`}`;
+}
+
+/** Why a `pending` request should not be read as "will still be applied". */
+function note(write: SubmittedWrite, now: number): string {
+  if (write.status !== 'pending' || isWaiting(write, now)) {
+    return '';
+  }
+  return write.unverifiedAnswer
+    ? 'There is an answer that could not be verified, so it does not count. Whether it was ' +
+        'recorded is unknown, check the day with habits_share_get_entries.'
+    : 'Expired without an answer, do not expect it to be recorded.';
+}
+
+function statusAnswer(
+  subject: string,
+  writes: SubmittedWrite[],
+  kind: HabitKind | undefined,
+): ReturnType<typeof text> {
+  if (writes.length === 0) {
+    return text(
+      `No sent entries are listed for ${subject}. One that disappeared without an answer was ` +
+        'not recorded, as far as this assistant knows.',
+    );
+  }
+  const now = Date.now();
+  const rows = writes.map((w) => ({
+    date: w.request?.date ?? '',
+    asked: w.request === undefined ? '' : asked(w.request, kind),
+    status: w.status,
+    reason: cellText(w.reason),
+    appliedValue: cellText(w.appliedValue),
+    sentAt: cellText(w.createdAt),
+    answeredAt: cellText(w.answeredAt),
+    requestId: cellText(w.requestId),
+    note: note(w, now),
+  }));
+  const columns = Object.keys(rows[0] ?? {});
+  const legend = [...new Set(writes.map((w) => w.status))].map(
+    (status) => `${status}: ${MEANING[status]}`,
+  );
+  return text(`${subject}\n${toTsv(rows, columns)}\n${legend.join('\n')}`);
+}
+
+async function writeStatus(
+  deps: ToolDeps,
+  blob: VaultBlob,
+  habit: string,
+  friend: string | undefined,
+): Promise<ReturnType<typeof text>> {
+  const loaded = await loadShares(deps.vaultStore, deps.limits);
+  if ('failure' in loaded) {
+    return loaded.failure;
+  }
+  if (loaded.shares.length === 0) {
+    return text(NOTHING_SHARED, true);
+  }
+  const search = await findHabit(deps.habitOverview, loaded.shares, habit, friend);
+  if (search.kind !== 'found') {
+    return describeSearch(search);
+  }
+  const [item] = await deps.habitOverview.listShares([search.share]);
+  const subject = describeSubject({
+    ...search.share,
+    name: cellText(item?.name ?? search.share.label),
+  });
+  try {
+    const writes = await listWrites(deps, blob, loaded.doc, search.share);
+    if (writes === undefined) {
+      return text(
+        `No status for ${subject}: it has to be shared with this assistant again: ${FRIEND_PAGE}`,
+        true,
+      );
+    }
+    return statusAnswer(subject, writes, item?.kind);
+  } catch (error) {
+    return text(
+      describeAccessFailure(error) ?? 'The status could not be fetched. Try again later.',
+      true,
+    );
+  }
+}
+
+/**
+ * `habits_share_set_entry` asks the owner's phone to record one day of a shared habit,
+ * `habits_share_write_status` reports what became of such requests.
+ */
 export function registerWriteTools(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
     'habits_share_set_entry',
@@ -318,6 +441,7 @@ export function registerWriteTools(server: McpServer, deps: ToolDeps): void {
         '"writable" yes work. Pass exactly what fits the kind of the habit: done (YES_NO), ' +
         'amount in its unit (MEASURABLE, RECORD_ONLY), durationMinutes (DURATION) or timeOfDay ' +
         '(TIME_OF_DAY). To retry a failed call, repeat it with the requestId from the answer. ' +
+        'habits_share_write_status says later what became of it. ' +
         'Requires the habits-share:write scope.',
       inputSchema: {
         habit: z.string().min(1).max(200).describe('Habit name, share id or label'),
@@ -357,6 +481,31 @@ export function registerWriteTools(server: McpServer, deps: ToolDeps): void {
       const notice = await inboxNotice(deps.inbox, blob);
       const notices = notice === undefined ? [] : [{ type: 'text' as const, text: notice }];
       const answer = await setEntry(deps, blob, habit, friend, input);
+      return { ...answer, content: [...answer.content, ...notices] };
+    },
+  );
+
+  server.registerTool(
+    'habits_share_write_status',
+    {
+      title: 'Check sent habit entries',
+      description:
+        'What became of the entries sent with habits_share_set_entry for one shared habit (TSV): ' +
+        'pending, applied, rejected, conflict, superseded, expired or undone. Only answers ' +
+        "signed by the owner's phone count. Requires the habits-share:write scope.",
+      inputSchema: {
+        habit: z.string().min(1).max(200).describe('Habit name, share id or label'),
+        friend: z.string().min(1).max(100).optional().describe('Name of the friend who shares it'),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ habit, friend }) => {
+      requireMcpScope(SCOPE_WRITE);
+      requireMcpScope(SCOPE_READ);
+      const blob = requireMcpBlob();
+      const notice = await inboxNotice(deps.inbox, blob);
+      const notices = notice === undefined ? [] : [{ type: 'text' as const, text: notice }];
+      const answer = await writeStatus(deps, blob, habit, friend);
       return { ...answer, content: [...answer.content, ...notices] };
     },
   );

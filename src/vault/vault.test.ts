@@ -306,6 +306,7 @@ describe('vault document v2', () => {
         source: 'grant' as const,
         keyId: 'k'.repeat(36),
         revision: 12,
+        undoneRequestIds: Array.from({ length: 10 }, () => 'u'.repeat(36)),
       })),
     };
     expect(sealVault(doc, key, id).length).toBeLessThan(128 * 1024);

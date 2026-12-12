@@ -8,20 +8,21 @@ import {
   tsvCell,
   type HabitEntryItem,
   type HabitListItem,
-  type HabitOverviewService,
   type ShareConfig,
 } from '@improvemess/lib-habits-share';
 import { findHabit, type HabitSearch } from '../../habits/find-habit.js';
 import { CARD_META_KEY, habitCard } from '../apps/card-data.js';
 import { CARD_TOOL_META, registerHabitCard } from '../apps/habit-card.js';
 import { redactSecrets, toShareConfigs, type HabitDetails } from '../../habits/overview.js';
-import { SCOPE_MANAGE, SCOPE_READ } from '../../oauth/scopes.js';
+import { isWaiting, listWrites } from '../../habits/writes.js';
+import { SCOPE_MANAGE, SCOPE_READ, SCOPE_WRITE } from '../../oauth/scopes.js';
+import type { VaultBlob } from '../../shares/share-management.js';
 import { openVault, VaultDecryptError, type VaultLimits } from '../../vault/seal.js';
 import { emptyVault, type VaultDocument } from '../../vault/vault-document.js';
 import type { VaultStore } from '../../vault/vault-store.js';
-import type { InboxService } from '../../inbox/inbox-service.js';
 import { hasMcpScope, requireMcpBlob, requireMcpScope } from '../auth-context.js';
 import { inboxNotice } from './inbox-notice.js';
+import type { ToolDeps } from './index.js';
 import { FRIEND_PAGE, NOTHING_SHARED } from './wording.js';
 
 const DEFAULT_LIST_FIELDS: (keyof HabitListItem | 'writable')[] = [
@@ -218,15 +219,34 @@ export async function loadShares(vaultStore: VaultStore, limits?: VaultLimits): 
   }
 }
 
-export function registerReadTools(
-  server: McpServer,
-  deps: {
-    vaultStore: VaultStore;
-    habitOverview: HabitOverviewService;
-    inbox: InboxService;
-    limits?: VaultLimits;
-  },
-): void {
+/**
+ * Days of a period with a sent entry the owner's phone has not answered yet. They have no row, or
+ * one that does not show the entry.
+ */
+async function pendingNotice(
+  deps: ToolDeps,
+  blob: VaultBlob,
+  doc: VaultDocument,
+  share: ShareConfig,
+  { from, to }: { from?: string | undefined; to?: string | undefined },
+): Promise<string | undefined> {
+  try {
+    const writes = (await listWrites(deps, blob, doc, share)) ?? [];
+    const now = Date.now();
+    const days = writes
+      .filter((w) => isWaiting(w, now))
+      .flatMap((w) => w.request?.date ?? [])
+      .filter((d) => (from === undefined || d >= from) && (to === undefined || d <= to));
+    return days.length === 0
+      ? undefined
+      : "Pending, sent to the owner's phone but not recorded yet: " +
+          `${[...new Set(days)].sort().join(', ')}. Details: habits_share_write_status.`;
+  } catch {
+    return 'Whether sent entries are still pending could not be checked.';
+  }
+}
+
+export function registerReadTools(server: McpServer, deps: ToolDeps): void {
   registerHabitCard(server);
 
   server.registerTool(
@@ -301,7 +321,8 @@ export function registerReadTools(
         'habit by its name, share id or label, and add the friend if several friends share one ' +
         'like it. If several habits match, the candidates are returned. Use from/to for a period ' +
         '("this week", "in November"); the summary (streak, completion rate) describes today, ' +
-        'not the period. Days without a row have no entry.',
+        'not the period. Days without a row have no entry. Days with a sent entry that is not ' +
+        'recorded yet are named below the table.',
       inputSchema: {
         habit: z.string().min(1).max(200).describe('Habit name, share id or label'),
         friend: z.string().min(1).max(100).optional().describe('Name of the friend who shares it'),
@@ -351,6 +372,10 @@ export function registerReadTools(
         return text(UNKNOWN_HABIT, true);
       }
       const { metadata } = result;
+      const pending =
+        hasMcpScope(SCOPE_WRITE) && result.permissions?.includes('write') === true
+          ? await pendingNotice(deps, requireMcpBlob(), loaded.doc, search.share, { from, to })
+          : undefined;
       return {
         ...(metadata === undefined
           ? {}
@@ -358,6 +383,7 @@ export function registerReadTools(
         content: [
           { type: 'text' as const, text: summaryTable(result) },
           { type: 'text' as const, text: toTsv(result.entries, fields ?? DEFAULT_ENTRY_FIELDS) },
+          ...(pending === undefined ? [] : [{ type: 'text' as const, text: pending }]),
           ...notices,
         ],
       };

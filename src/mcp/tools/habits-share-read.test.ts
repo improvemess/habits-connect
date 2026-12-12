@@ -256,6 +256,7 @@ describe('habits_share_list', () => {
       ['habits_share_list', true, true],
       ['habits_share_get_entries', true, true],
       ['habits_share_set_entry', false, true],
+      ['habits_share_write_status', true, true],
     ]);
     expect(
       result.tools.filter((t) => t.annotations?.['destructiveHint'] === true).map((t) => t.name),

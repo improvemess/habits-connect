@@ -351,11 +351,15 @@ export class InboxService {
               stored = next;
               return [...shares, next];
             }
-            // A newer or equal key revision replaces key, token and revision; the label stays.
+            // A newer or equal key revision replaces key, token and revision; the label and the
+            // undone requests stay.
             outcome = 'updated';
             stored = {
               ...next,
               ...(existing.label === undefined ? {} : { label: existing.label }),
+              ...(existing.undoneRequestIds === undefined
+                ? {}
+                : { undoneRequestIds: existing.undoneRequestIds }),
             };
             return shares.map((s) => (s === existing ? stored : s));
           },

@@ -30,13 +30,14 @@ was shared with them. Invite links are not supported.
 
 ## Tools
 
-| Tool                       | Scope                               | Purpose                                                  |
-| -------------------------- | ----------------------------------- | -------------------------------------------------------- |
-| `habits_share_list`        | `habits-share:read` or `...:manage` | The habits friends share with you, with a status summary |
-| `habits_share_get_entries` | `habits-share:read`                 | The days of one shared habit                             |
-| `habits_share_set_entry`   | `habits-share:read` and `...:write` | Ask the owner's phone to record a day of a shared habit  |
-| `remove_share`             | `habits-share:manage`               | Remove a shared habit by share id or exact label         |
-| `delete_all_shares`        | `habits-share:manage`               | Delete everything shared with you (`confirm: true`)      |
+| Tool                        | Scope                               | Purpose                                                  |
+| --------------------------- | ----------------------------------- | -------------------------------------------------------- |
+| `habits_share_list`         | `habits-share:read` or `...:manage` | The habits friends share with you, with a status summary |
+| `habits_share_get_entries`  | `habits-share:read`                 | The days of one shared habit                             |
+| `habits_share_set_entry`    | `habits-share:read` and `...:write` | Ask the owner's phone to record a day of a shared habit  |
+| `habits_share_write_status` | `habits-share:read` and `...:write` | Say what became of the entries sent to a shared habit    |
+| `remove_share`              | `habits-share:manage`               | Remove a shared habit by share id or exact label         |
+| `delete_all_shares`         | `habits-share:manage`               | Delete everything shared with you (`confirm: true`)      |
 
 Every tool has a title and `readOnlyHint` / `destructiveHint` annotations, and the server sends
 instructions that explain the domain and the usual flow. The former tool `list_shares` is part of

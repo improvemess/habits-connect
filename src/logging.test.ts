@@ -115,6 +115,16 @@ describe('logging hygiene', () => {
           arguments: { ...entry, requestId: undefined },
         },
       });
+    await request(app)
+      .post('/mcp')
+      .set('Accept', 'application/json, text/event-stream')
+      .set('Authorization', writeAuth)
+      .send({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'habits_share_write_status', arguments: { habit: SHARE_ID } },
+      });
     await call('remove_share', { share: SHARE_ID });
     await call('delete_all_shares', { confirm: true });
     await call('delete_all_shares', { confirm: BODY_SECRET });
