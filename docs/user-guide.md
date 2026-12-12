@@ -8,7 +8,8 @@ _operator_) runs. Ask the operator for the address of the instance; below it is 
 
 Friends can share habits with you from the Improvemess Habits app. This server lets an AI
 assistant read those shared habits for you: "How is Anna doing with her running
-habit this week?"
+habit this week?" If the friend allows it, it can also
+[record entries](#recording-entries): "Check off Anna's running habit for today."
 
 You connect your assistant to the instance once and add the instance as a friend in the Habits
 app. Then you share habits to it. Each user sees only what was shared with their own connection.
@@ -22,6 +23,8 @@ to your shares so that it can decrypt them for you.
 
 - **The operator of the instance can read your habits while a request is processed.**
 - **habits-server cannot.**
+- Where a friend lets you record entries, the operator could also send such requests in your
+  name.
 - The provider of your AI assistant receives whatever the assistant reads for you, because it is
   part of the conversation.
 
@@ -69,9 +72,7 @@ If the application also asks to record entries (check off a day, set a value), t
 box for that. It is not ticked: without your tick the application can only do the rest. A
 connection you made earlier does not get this permission by itself; connect it again for it.
 
-With it, you can ask the assistant to record a day in a habit whose owner allows that (the list
-shows such habits as writable). The assistant only sends a request: the owner's phone decides and
-applies it at its next sync, usually within 15 minutes.
+What this permission does is described under [Recording entries](#recording-entries).
 
 Allowing also signs you in on `<instance>/friend` in the same browser, so you can continue there
 with adding your phone.
@@ -144,6 +145,39 @@ share from this friend stops working.
 Create a new password, create a new friend link and ask your friends to share again. The old
 identity and friendships expire on the habits-server by themselves (after 12 months of not being
 used there). Deleting your data yourself, with the password still at hand, cleans them up at once.
+
+## Recording entries
+
+The assistant can record a day of a friend's habit: check it off, set a value or add to it. Three
+things have to be in place:
+
+1. The friend (the owner of the habit) allows it, for you and for this habit, in their Habits app.
+   It is off by default, and their app has to be a version that offers it. The list of the
+   assistant shows such habits as writable.
+2. You ticked the box for recording entries on the consent page.
+3. The habit was shared with the assistant as a friend. Shares from old invite links cannot be
+   written to.
+
+The assistant only **sends a request**. The friend's phone decides and applies it when the app
+syncs: when it is opened, and about every 15 minutes. Until then the request is `pending`, and
+nothing is recorded yet. Ask the assistant what became of it (tool `habits_share_write_status`):
+
+| Status       | Meaning                                                    |
+| ------------ | ---------------------------------------------------------- |
+| `pending`    | The friend's phone has not answered yet.                   |
+| `applied`    | The entry is recorded.                                     |
+| `rejected`   | Not recorded, for example no permission or date too old.   |
+| `conflict`   | Not recorded: the friend already has an entry for the day. |
+| `superseded` | Not recorded: a newer entry of yours replaced it.          |
+| `expired`    | Not recorded: the request was not applied in time.         |
+| `undone`     | It was recorded, and the friend took it back.              |
+
+Limits:
+
+- Today and yesterday; up to 7 days back if the friend allows that. Never the future.
+- The friend's own entry always wins, and they see and can undo what you recorded.
+- Only entries: no notes, habit settings or pauses.
+- The servers and the friend's app limit how many requests can be sent.
 
 ## Shares added from invite links
 

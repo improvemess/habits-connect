@@ -9,7 +9,10 @@ the software; the operator may add to it. Ask the operator who they are and how 
 - **You** decide which friends you connect and which habits you share with this server.
 - **The operator** can read the shared habits in plain text while a request of yours is
   processed, because the server holds the share keys in memory for that moment. The operator
-  could also change the software. This is the nature of the service ("friend model").
+  could also change the software, and could send requests to record entries in your name in the
+  habits whose owner allows you that. This is the nature of the service ("friend model").
+- **The friend who shares a habit** and allows recording gets your requests: the entry, and that it
+  comes from your assistant.
 - **habits-server** (the Improvemess Habits sync server) cannot read habits. It only holds
   ciphertext and sees that this server fetches a share. If you connect this server as a friend
   (link-less sharing), it additionally learns **who is friends with whom**: a public identity key
@@ -17,8 +20,9 @@ the software; the operator may add to it. Ask the operator who they are and how 
   grant to this identity and when it signs in. It does not learn share keys: grants are sealed to
   the identity key, which only you (and, while a request runs, the operator) can open. It also
   stores the name of this server that you chose (default "AI assistant"). If you let an assistant
-  record entries, habits-server relays them to the owner's app encrypted: it sees that and when a
-  request was sent for a share, not its content. This server keeps no copy.
+  record entries, habits-server relays them to the owner's app encrypted: it sees who sent a
+  request for which share, when and how large it is, not the date or value and not the answer. This
+  server keeps no copy.
 - **The AI provider and client** you connect receive the data the assistant
   reads for you and the text you type.
   Their own privacy terms apply.
@@ -43,6 +47,7 @@ can still read your habits while a request is processed.
 | Emoji comparison values           | Compare emojis with your phone  | Inside the encrypted list: one random value per friend link, until no request can use it (about 8 days)                |
 | Friend sessions and pending lists | Confirm requests, fetch grants  | Server memory only, a few minutes; the page asks habits-server each time                                               |
 | Habit data of your shares         | Answer your request             | Server memory while the request is processed; not written to disk                                                      |
+| Entries you ask to record         | Send them to the owner          | Server memory while the request is processed; encrypted on habits-server (see Retention)                               |
 | Access logs                       | Operation, abuse defence        | Method, path without query, status, time and client address, as the operator keeps them                                |
 
 The list of shares contains for each share: the label you chose, the habits-server address, the
@@ -61,7 +66,8 @@ Share keys, connect codes and tokens are never written to logs or error messages
 ## Legal basis and recipients
 
 The processing is needed to provide the service you request. Data is passed on only as follows:
-requests to the habits-server named in each share (to fetch the ciphertext of that share) and
+requests to the habits-server named in each share (to fetch the ciphertext of that share, and to
+send and look up requests to record entries) and
 responses to your connected client. There is no analytics and no advertising.
 
 ## Retention
@@ -70,6 +76,8 @@ responses to your connected client. There is no analytics and no advertising.
   of lists that have not been used for a number of days.
 - Tokens expire as stated above; rotating the server secret ends all of them at once.
 - Habit data is not retained.
+- Requests to record entries are kept on habits-server, encrypted: by default 14 days if
+  unanswered, 7 days after the last answer. The operator of that server can change this.
 - A vault removed by the retention rule has no key to deregister its identity. The identity and
   its friendships then expire on the habits-server after its own retention for unused identities
   (12 months); grants that were never fetched expire there after 90 days.

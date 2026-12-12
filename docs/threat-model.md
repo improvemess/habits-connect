@@ -14,7 +14,7 @@ and what it deliberately does not protect. It is the reference for the hardening
 | Connect code (128 bit, shown once)        | Only with the user                                         | Derives `blobId` and `blobKey`                  |
 | `blobKey`                                 | Only inside the user's OAuth tokens (JWE)                  | Decrypts the user's blob                        |
 | Encrypted blob (`blobId` plus ciphertext) | Server storage                                             | Contains share keys and reader tokens           |
-| Identity private keys (friends path)      | Inside the encrypted blob                                  | Open grants, i.e. receive new share keys        |
+| Identity private keys (friends path)      | Inside the encrypted blob                                  | Open grants and sign write requests             |
 | Friend pins and friend graph              | Blob (pins), habits-server (who is friends with whom)      | Decide whose grants are accepted; metadata      |
 | `JWT_SECRET`                              | Server environment                                         | Source of the keys that protect OAuth tokens    |
 | Availability and the operator's network   | The instance and its internal network                      | Must not be usable as a proxy into the intranet |
@@ -184,6 +184,28 @@ with changed code, and anyone holding both the connect code and the stored blob 
 in the user's name, not only read. The owner's phone still decides: it applies an entry only for a
 friend and habit it was allowed for.
 
+**The limits** do not depend on this server behaving:
+
+- Permission is given by the owner per friend and habit, is off by default and can be withdrawn at
+  any time.
+- The owner's app accepts today and yesterday, or up to 7 days if the owner chooses so, never the
+  future. It never overwrites the owner's own entry, limits the applied writes per friend and day,
+  shows them and offers Undo.
+- Only entries can be written, not notes, habit settings or pauses.
+- habits-server rejects requests without permission and limits them (by default 100 pending per
+  share, 60 per hour per identity and share). A request expires after at most 7 days.
+
+**A compromised operator** (or instance) can, for every user who makes a request meanwhile, submit
+entries in the user's name in any habit whose owner allows that user, whether or not a connected
+app was given the write scope. It can also tell the assistant a wrong status. It cannot exceed the
+owner's permission and limits, or make the owner's app show the entry as coming from someone else.
+
+**A compromised habits-server** cannot read a request or an answer, and cannot forge, change or
+move either: both are signed and bound to share, key revision and request id, so it cannot fake
+`applied`. It can withhold or drop requests and answers (the request then stays `pending` or
+disappears), keep showing `applied` after an Undo, ignore its own permission check and rate limits
+(the owner's app checks again), and it learns who writes to which share and when.
+
 The scope `habits-share:write` limits what a connected app can do through this server, not what the
 vault key can do:
 
@@ -191,11 +213,11 @@ vault key can do:
   unticked box on the consent page.
 - A refresh cannot add it. Connections made before it existed need a new consent.
 
-**Prompt injection.** Habit names and other text from friends or documents could tell an assistant
-to record something. The server cannot tell what the user asked for: the tool description asks the
+**Prompt injection.** Habit names and other text from friends, documents or web pages could tell an
+assistant to record something. The server cannot tell what the user asked for: the tool description asks the
 client to act only on the user's own request. What limits the damage is that the scope is off by
-default, the owner must allow writing per friend and habit, only a few recent days are accepted, the
-owner's own entry wins and the owner can undo.
+default and the limits above. Within them a tricked assistant can record wrong entries, so users
+should connect with write access only assistants they trust to act on their words.
 
 ## Web session started on consent
 

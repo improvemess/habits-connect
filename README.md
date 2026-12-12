@@ -1,7 +1,8 @@
 # habits-mcp-server
 
 Multi-tenant remote MCP server (OAuth) for reading end-to-end encrypted
-[Improvemess Habits](https://github.com/improvemess/habits) shares.
+[Improvemess Habits](https://github.com/improvemess/habits) shares and, if the owner of a habit
+allows it, asking to record entries in it.
 
 A user connects Claude.ai (or any MCP client) to one public instance via OAuth and adds this
 server as a friend in the Habits app. Friends' shares arrive as grants; each user sees only what

@@ -12,6 +12,7 @@ export const en = {
     how: [
       'This server acts like a friend in the Improvemess Habits app. Friends share habits with it after you added it as a friend with a friend link.',
       'While one of your requests is processed it holds the keys and reads the shared habits, and so can the people who run it. The Improvemess Habits sync server cannot: it only ever sees encrypted data.',
+      "If a friend allows it for a habit, an app you allowed to record entries can ask for one there. The friend's app decides what is applied. The people who run this server could send such requests in your name.",
       'It stores an encrypted list of what is shared with you. Your password and your habits are not stored.',
     ],
     more: 'Privacy and trust model',
@@ -57,6 +58,7 @@ export const en = {
       'Stored on the server: a random-looking id derived from the password, and the encrypted list of what is shared with you (keys included). Nothing else.',
       'Not stored: your password, the key that decrypts the list, your habits, your sign-ins.',
       'While you use a connected app, the key travels inside its sign-in; the server decrypts habits only to answer a request.',
+      'If a friend allows it, this server can ask their app to record an entry in a habit they share. The people who run it could do that in your name. It keeps no copy of the entry.',
       'If you add this server as a friend in the app, the encrypted list also holds a device key for you, and the sync server learns who is friends with whom. It still cannot read habits.',
     ],
     full: 'The full privacy statement',
