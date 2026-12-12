@@ -85,8 +85,10 @@ empty = any public host) is parsed into `config.allowedShareHosts`. See
   words of the design's `WORDS.md` (no "grant" or "stale key"); shared ones are in
   [wording.ts](src/mcp/tools/wording.ts).
 - [habits-share-write.ts](src/mcp/tools/habits-share-write.ts) (`habits_share_set_entry`, scopes
-  `write` and `read`) submits through the lib's `WriteClientService`. It only ever reports what the
-  owner's phone signed, so a new request is `pending`, never "done"; nothing about it is stored.
+  `write` and `read`) submits through the lib's `WriteClientService`, `habits_share_write_status`
+  lists the requests from the habits-server. Both only report what the owner's phone signed, so a
+  new request is `pending`, never "done". Only `undone` requestIds are stored (in the share entry,
+  [writes.ts](src/habits/writes.ts)).
 - The habit card ([src/mcp/apps/](src/mcp/apps), MCP Apps) is a self-contained page without
   dependencies (the official SDK needs the MCP SDK v2). Its data goes into the result's `_meta`,
   not `structuredContent`: some clients give the model that instead of the text answer. It never

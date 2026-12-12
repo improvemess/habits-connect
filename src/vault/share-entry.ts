@@ -21,6 +21,8 @@ export interface ShareEntry {
   keyId?: string;
   /** Counts key rotations of the share; a higher revision replaces a lower one. */
   revision?: number;
+  /** Own write requests the owner undid (final), so that an older answer cannot come back. */
+  undoneRequestIds?: string[];
 }
 
 function isShareSource(value: unknown): value is ShareSource {
@@ -46,6 +48,9 @@ export function isShareEntry(value: unknown): value is ShareEntry {
     (v['revision'] === undefined ||
       (typeof v['revision'] === 'number' &&
         Number.isSafeInteger(v['revision']) &&
-        v['revision'] >= 0))
+        v['revision'] >= 0)) &&
+    (v['undoneRequestIds'] === undefined ||
+      (Array.isArray(v['undoneRequestIds']) &&
+        v['undoneRequestIds'].every((id) => typeof id === 'string')))
   );
 }

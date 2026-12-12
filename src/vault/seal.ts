@@ -24,7 +24,7 @@ const DEFAULT_MAX_FRIENDS = 100;
 export const DEFAULT_MAX_VERIFICATIONS = 20;
 // Size budget (a test pins it): the default caps together (50 shares at ~0.9 KiB, 100 friends at
 // ~0.25 KiB, 10 identities at ~0.25 KiB, 20 verification records at ~0.5 KiB) need about 80 KiB, which is why the byte limit is 128 KiB
-// (v1 had 64 KiB for shares only). The byte limit still bounds the total.
+// (v1 had 64 KiB for shares only). Undone write requests add at most ~0.4 KiB per share. The byte limit still bounds the total.
 
 export interface VaultLimits {
   maxBytes?: number;
