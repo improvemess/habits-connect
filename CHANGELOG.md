@@ -1,3 +1,9 @@
+## [5.2.0](https://github.com/improvemess/habits-connect/compare/v5.1.0...v5.2.0) (2026-12-13)
+
+### Features
+
+* fixed public OAuth client for Home Assistant ([#114](https://github.com/improvemess/habits-connect/issues/114)) ([c39fdfc](https://github.com/improvemess/habits-connect/commit/c39fdfc7268e660db6ee3dc3c770bc3d231d1174)), closes [#110](https://github.com/improvemess/habits-connect/issues/110)
+
 ## [5.1.0](https://github.com/improvemess/habits-connect/compare/v5.0.0...v5.1.0) (2026-12-13)
 
 ### Features
