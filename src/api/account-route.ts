@@ -5,7 +5,7 @@ import { handler } from './respond.js';
 import { accountResponse } from './schemas.js';
 
 /** Stable per vault and safe to hand out: a one-way hash, never the storage id itself. */
-export function accountIdOf(blobId: string): string {
+function accountIdOf(blobId: string): string {
   return createHash('sha256').update(`habits-connect account v1:${blobId}`).digest('base64url');
 }
 
