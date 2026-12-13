@@ -7,7 +7,6 @@ on:
   pull_request:
     branches:
       - main
-      - feat/http-api
   # Manual trigger: Dependabot auto-merges don't fire `push` workflows, so no CI
   # (and therefore no Release via workflow_run) runs for them. Use
   # `gh workflow run CI --ref main` to kick off CI + release manually.
