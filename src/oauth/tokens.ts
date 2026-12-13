@@ -12,9 +12,13 @@ export interface TokenSubject {
   scopes: string[];
   /** The MCP resource URL the token is valid for. */
   resource: string;
+  /** When the token was issued (ms); defaults to now. */
+  issuedAt?: number;
 }
 
 export interface VerifiedToken extends TokenSubject {
+  /** 0 for tokens from before this was recorded. */
+  issuedAt: number;
   expiresAt: number;
 }
 
@@ -24,6 +28,7 @@ const claimsSchema = z.object({
   clientId: z.string().min(1),
   scopes: z.array(z.string()),
   resource: z.string().min(1),
+  at: z.number().optional(),
   exp: z.number(),
 });
 
@@ -35,6 +40,7 @@ async function open(purpose: 'access' | 'refresh', token: string): Promise<Verif
     clientId: claims.clientId,
     scopes: claims.scopes,
     resource: claims.resource,
+    issuedAt: claims.at ?? 0,
     expiresAt: claims.exp,
   };
 }
@@ -48,6 +54,7 @@ function seal(purpose: 'access' | 'refresh', subject: TokenSubject, ttl: number)
       clientId: subject.clientId,
       scopes: subject.scopes,
       resource: subject.resource,
+      at: subject.issuedAt ?? Date.now(),
     },
     ttl,
   );

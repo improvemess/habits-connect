@@ -117,6 +117,10 @@ export const en = {
     identities: 'This assistant',
     noIdentities: 'Not registered on a server yet.',
     signOut: 'Sign out',
+    signOutAll: 'Sign out all clients',
+    signOutAllHint:
+      'Ends the access of every assistant and program that uses your password. Each has to sign in again.',
+    signedOutAll: 'All clients are signed out.',
     stay: 'Stay signed in',
     deleteTitle: 'Delete all my data',
     deleteWarning: 'Warning: this cannot be undone.',

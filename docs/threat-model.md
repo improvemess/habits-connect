@@ -226,9 +226,11 @@ the vault; it adds no way to reach a vault. What differs:
 
 - **Clients that keep tokens.** An automation (for example a home automation system) stays signed
   in by refreshing its tokens. Its stored refresh token contains the vault key in encrypted form:
-  whoever copies it can act with its scopes until it expires (30 days, renewed with each use), and
-  a single token cannot be revoked. Rotating `JWT_SECRET` signs out every client. Grant such a
-  client only the scopes it needs.
+  whoever copies it can act with its scopes until it expires (30 days, renewed with each use). A
+  single token cannot be revoked, but "Sign out all clients" on `/friend` ends every token and web
+  session of the password: the time is stored per vault (`<blobId>.revoked`, kept when the vault is
+  deleted) and anything issued before it is refused. Whoever knows the password can sign in again.
+  Rotating `JWT_SECRET` signs out every user. Grant a client only the scopes it needs.
 - **Cross-site requests.** Only a bearer token authenticates, never a cookie, and no CORS headers
   are sent.
 - **Leaks through answers or logs.** Every response is parsed with a schema that has no field for

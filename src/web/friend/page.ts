@@ -161,6 +161,8 @@ function advanced(t: Words, defaultServer: string): string {
 <h3>${t.identities}</h3>
 ${card(`<p id="no-identities" class="muted">${t.noIdentities}</p><ul id="identities" class="list"></ul>`)}
 ${button('logout', '', t.signOut)}
+<p class="muted">${t.signOutAllHint}</p>
+${button('signout-all', '', t.signOutAll)}
 <h3>${t.deleteTitle}</h3>
 <form id="delete-form" autocomplete="off">
 ${banner('error', `<strong>${t.deleteWarning}</strong>${t.deleteText}`)}

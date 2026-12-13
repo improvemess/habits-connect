@@ -15,6 +15,8 @@ import type {
   OAuthClientInformationFull,
   OAuthTokens,
 } from '@modelcontextprotocol/sdk/shared/auth.js';
+import { isRevoked } from './revocation.js';
+import type { VaultStore } from '../vault/vault-store.js';
 import { AuthCodeStore } from './auth-code-store.js';
 import { StatelessClientStore } from './client-store.js';
 import { sealConsentRequest, type ConsentClaims } from './consent-request.js';
@@ -28,6 +30,7 @@ import {
   verifyAccessTokenClaims,
   verifyRefreshTokenClaims,
   type TokenSubject,
+  type VerifiedToken,
 } from './tokens.js';
 
 function normalizeResource(url: URL): string {
@@ -41,7 +44,8 @@ export interface ConsentGrant {
 }
 
 export class HabitsOAuthProvider implements OAuthServerProvider {
-  constructor(resourceUrl: URL, secureCookies: boolean) {
+  constructor(resourceUrl: URL, secureCookies: boolean, vaults: VaultStore) {
+    this.vaults = vaults;
     this.resourceUrl = resourceUrl;
     this.secureCookies = secureCookies;
   }
@@ -49,6 +53,7 @@ export class HabitsOAuthProvider implements OAuthServerProvider {
   public readonly clientsStore = new StatelessClientStore();
   private readonly resourceUrl: URL;
   private readonly secureCookies: boolean;
+  private readonly vaults: VaultStore;
   private readonly codes = new AuthCodeStore();
 
   /** Shows the consent page; the OAuth request travels in an encrypted hidden field. */
@@ -145,10 +150,15 @@ export class HabitsOAuthProvider implements OAuthServerProvider {
     scopes?: string[],
     resource?: URL,
   ): Promise<OAuthTokens> {
-    let subject: TokenSubject;
+    // Taken before the check: a sign-out in between also covers the new tokens.
+    const issuedAt = Date.now();
+    let subject: VerifiedToken;
     try {
       subject = await verifyRefreshTokenClaims(refreshToken);
     } catch {
+      throw new InvalidGrantError('Invalid or expired refresh token');
+    }
+    if (await isRevoked(this.vaults, subject.blobId, subject.issuedAt)) {
       throw new InvalidGrantError('Invalid or expired refresh token');
     }
     if (subject.clientId !== client.client_id) {
@@ -158,12 +168,15 @@ export class HabitsOAuthProvider implements OAuthServerProvider {
     if (scopes !== undefined && !scopes.every((s) => subject.scopes.includes(s))) {
       throw new InvalidScopeError('Cannot widen the scopes of a refresh token');
     }
-    return this.issueTokens({ ...subject, scopes: scopes ?? subject.scopes });
+    return this.issueTokens({ ...subject, scopes: scopes ?? subject.scopes, issuedAt });
   }
 
   public async verifyAccessToken(token: string): Promise<AuthInfo> {
     try {
       const claims = await verifyAccessTokenClaims(token);
+      if (await isRevoked(this.vaults, claims.blobId, claims.issuedAt)) {
+        throw new Error('revoked');
+      }
       return {
         token,
         clientId: claims.clientId,

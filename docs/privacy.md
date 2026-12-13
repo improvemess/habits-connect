@@ -62,6 +62,9 @@ tokens), the habit data, conversations.
 
 Share keys, connect codes and tokens are never written to logs or error messages.
 
+**Signing out all clients** stores one timestamp next to the identifier of your list. It is kept
+when you delete your data, so that older tokens stay invalid.
+
 **Programs using the HTTP API** get the same data as an assistant with the same permissions. What
 such a program stores or passes on is up to its operator.
 

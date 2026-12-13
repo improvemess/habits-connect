@@ -89,7 +89,7 @@ export function createApp(options: AppOptions = {}): express.Application {
     options.habitOverview ?? createHabitOverview(createSafeFetch(shareHostOptions));
   const baseUrl = config.publicBaseUrl;
   const resourceUrl = new URL('/mcp', baseUrl);
-  const provider = new HabitsOAuthProvider(resourceUrl, baseUrl.protocol === 'https:');
+  const provider = new HabitsOAuthProvider(resourceUrl, baseUrl.protocol === 'https:', vaultStore);
 
   app.set('trust proxy', config.trustProxy);
   app.use(helmet({ referrerPolicy: { policy: 'no-referrer' } }));
@@ -108,6 +108,7 @@ export function createApp(options: AppOptions = {}): express.Application {
   app.use(
     createSharesRouter({
       shares,
+      vaultStore,
       secureCookies: baseUrl.protocol === 'https:',
       friends: { service: friends, defaultServer: config.defaultHabitsServer },
       habits: habitOverview,

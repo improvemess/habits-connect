@@ -8,6 +8,9 @@ export interface VaultStore {
   /** Last write/touch time, or undefined for unknown blobs. */
   getLastUsed(blobId: string): Promise<Date | undefined>;
   listIds(): Promise<string[]>;
+  /** When the user last signed out all clients (ms since epoch); survives `delete`. */
+  getRevokedAt(blobId: string): Promise<number | undefined>;
+  setRevokedAt(blobId: string, at: number): Promise<void>;
   /** Serialises async work per blobId within this process. */
   withLock<T>(blobId: string, fn: () => Promise<T>): Promise<T>;
 }

@@ -117,6 +117,10 @@ export const de: Texts = {
     identities: 'Dieser Assistent',
     noIdentities: 'Noch auf keinem Server registriert.',
     signOut: 'Abmelden',
+    signOutAll: 'Alle Clients abmelden',
+    signOutAllHint:
+      'Beendet den Zugriff aller Assistenten und Programme, die dein Passwort nutzen. Jeder muss sich neu anmelden.',
+    signedOutAll: 'Alle Clients sind abgemeldet.',
     stay: 'Angemeldet bleiben',
     deleteTitle: 'Alle meine Daten löschen',
     deleteWarning: 'Achtung: Das kann nicht rückgängig gemacht werden.',

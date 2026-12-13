@@ -153,5 +153,12 @@ export const CLIENT_OVERVIEW = String.raw`
         say(T.signedOut, false);
       });
     });
+    $('signout-all').addEventListener('click', function () {
+      api('POST', '/shares/api/clients/signout', {}).then(function (r) {
+        if (!r.ok && r.status !== 401) { say(message(r, T.failed), true); return; }
+        signedOut();
+        say(r.ok ? T.signedOutAll : T.signedOut, false);
+      });
+    });
   }
 `;
