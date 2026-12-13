@@ -4,7 +4,6 @@ import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middlew
 import type { OAuthTokenVerifier } from '@modelcontextprotocol/sdk/server/auth/provider.js';
 import { authContextMiddleware } from './auth-context.js';
 import { createMcpServer } from './mcp-server.js';
-import { resolveToolAliases } from './tools/aliases.js';
 import type { RegisterTools, ToolDeps } from './tools/index.js';
 
 export interface McpRouterOptions {
@@ -38,7 +37,7 @@ export function createMcpRouter(options: McpRouterOptions): Router {
       void server.close();
     });
     await server.connect(transport);
-    await transport.handleRequest(req, res, resolveToolAliases(req.body));
+    await transport.handleRequest(req, res, req.body);
   };
 
   router.post('/', handle);

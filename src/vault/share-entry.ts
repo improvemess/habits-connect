@@ -1,9 +1,3 @@
-/**
- * How a share got into the vault: a grant from a friend, or `invite` (invite links are no longer
- * supported, but such entries stay readable and removable).
- */
-type ShareSource = 'invite' | 'grant';
-
 export interface ShareEntry {
   shareId: string;
   serverBaseUrl: string;
@@ -11,10 +5,11 @@ export interface ShareEntry {
   key: string;
   addedAt: string;
   label?: string;
-  source: ShareSource;
+  /** Shares only arrive as grants from friends. */
+  source: 'grant';
   /**
    * The friendship (on `serverBaseUrl`) whose grant brought the share: links it to the friend's
-   * pinned entry. Absent for invite shares and grants applied before this field existed.
+   * pinned entry. Absent for grants applied before this field existed.
    */
   friendId?: string;
   /** Id of the sharer's key (generation) this entry's `key` belongs to; set for grants. */
@@ -25,11 +20,7 @@ export interface ShareEntry {
   undoneRequestIds?: string[];
 }
 
-function isShareSource(value: unknown): value is ShareSource {
-  return value === 'invite' || value === 'grant';
-}
-
-/** Validates a v2 share entry. v1 entries are migrated by the document parser first. */
+/** Validates a share entry. */
 export function isShareEntry(value: unknown): value is ShareEntry {
   if (typeof value !== 'object' || value === null) {
     return false;
@@ -42,7 +33,7 @@ export function isShareEntry(value: unknown): value is ShareEntry {
     typeof v['key'] === 'string' &&
     typeof v['addedAt'] === 'string' &&
     (v['label'] === undefined || typeof v['label'] === 'string') &&
-    isShareSource(v['source']) &&
+    v['source'] === 'grant' &&
     (v['friendId'] === undefined || typeof v['friendId'] === 'string') &&
     (v['keyId'] === undefined || typeof v['keyId'] === 'string') &&
     (v['revision'] === undefined ||

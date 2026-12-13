@@ -126,7 +126,7 @@ stays readable by earlier releases. Friend entries carry `verified` and the indi
 - `identities`: per habits-server an X25519 key pair (private key included), the registered key id
   and the server URL.
 - `friends`: pinned peers where this server is the receiving side, if needed.
-- `shares`: as today, plus a `source` (`grant`, or `invite` for entries from the removed invite links) and a `keyId`/revision for rotation.
+- `shares`: as today, plus a `source` (`grant`) and a `keyId`/revision for rotation.
 - The private key lives only inside the vault, which is sealed with `blobKey`. `blobKey` exists
   only inside the user's OAuth tokens, so the operator cannot unseal grants offline.
 - Migration: v1 documents are read as `{ version: 2, identities: [], friends: [], shares }` and
@@ -212,7 +212,7 @@ same as for a human friend; the client side is `WriteClientService` of
 ## Invite links
 
 Removed: `add_share`, the web page `/shares/add` and the endpoint behind it no longer exist. Vault
-entries with `source: 'invite'` are still read and can be removed. The deep link of the Habits app,
+entries with `source: 'invite'` are dropped when the vault is read. The deep link of the Habits app,
 `<instance>/shares/add#<invite-url>`
 ([habits#320](https://github.com/improvemess/habits/issues/320)), answers 404; the app has to open
 the friends link instead.

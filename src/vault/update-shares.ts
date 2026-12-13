@@ -11,7 +11,7 @@ function sameBytes(a: Uint8Array | undefined, b: Uint8Array | undefined): boolea
 
 /**
  * Read-decrypt-mutate-seal-write under the per-blob lock. A missing blob starts as an empty vault;
- * a v1 vault is migrated and written back as v2. Before writing, the stored bytes are re-read; if
+ * Before writing, the stored bytes are re-read; if
  * they changed (e.g. another process), the update is retried. A throwing `mutate` aborts without
  * writing. Returns the stored document.
  */

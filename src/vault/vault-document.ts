@@ -126,9 +126,14 @@ function isVerificationRecord(value: unknown): value is SasIssuerRecord {
   );
 }
 
-/** A v1 share has no `source`; every v1 share came from an invite. */
-function migrateV1Share(value: unknown): unknown {
-  return isRecord(value) && value['source'] === undefined ? { ...value, source: 'invite' } : value;
+/**
+ * Entries from the removed invite links are dropped, so that they do not make the whole vault
+ * unreadable. The next write no longer contains them.
+ */
+function withoutInviteShares(shares: unknown): unknown {
+  return Array.isArray(shares)
+    ? shares.filter((s: unknown) => !isRecord(s) || s['source'] !== 'invite')
+    : shares;
 }
 
 /**
@@ -136,8 +141,6 @@ function migrateV1Share(value: unknown): unknown {
  * with exactly the known shape (including unknown top-level keys, which a write would silently
  * drop) returns `undefined`.
  *
- * - `formatVersion` 1: `{ shares }` without a `version` field; read as v2 with empty
- *   identities/friends, shares marked `source: 'invite'`.
  * - `formatVersion` 2: `{ version: 2, identities, friends, shares }`, read with no verifications.
  * - `formatVersion` 3: the same with `verifications`.
  *
@@ -147,18 +150,6 @@ export function parseVaultDocument(raw: unknown, formatVersion: number): VaultDo
   if (!isRecord(raw)) {
     return undefined;
   }
-  if (formatVersion === 1) {
-    const keys = Object.keys(raw);
-    const shares = raw['shares'];
-    if (keys.length !== 1 || !Array.isArray(shares)) {
-      return undefined;
-    }
-    const migrated: unknown[] = shares.map(migrateV1Share);
-    if (!migrated.every(isShareEntry)) {
-      return undefined;
-    }
-    return { ...emptyVault(), shares: migrated };
-  }
   if (
     formatVersion !== VAULT_DOCUMENT_VERSION &&
     formatVersion !== VAULT_DOCUMENT_VERSION_VERIFICATIONS
@@ -166,7 +157,8 @@ export function parseVaultDocument(raw: unknown, formatVersion: number): VaultDo
     return undefined;
   }
   const withVerifications = formatVersion === VAULT_DOCUMENT_VERSION_VERIFICATIONS;
-  const { version, identities, friends, shares } = raw;
+  const { version, identities, friends } = raw;
+  const shares = withoutInviteShares(raw['shares']);
   const verifications = withVerifications ? raw['verifications'] : [];
   if (
     version !== formatVersion ||

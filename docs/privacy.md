@@ -55,8 +55,7 @@ share key, a reader token and the date added.
 
 If you use the friends path, the list also holds the private key of this server's identity for
 you (one per habits-server) and the pinned public keys of your friends. A share that arrived as a
-grant is stored with share key, reader token and which pinned friend it came from. Shares that an earlier version added from
-invite links are stored the same way.
+grant is stored with share key, reader token and which pinned friend it came from.
 
 **Not stored:** the connect code, the key that decrypts your list (it is only inside your
 tokens), the habit data, conversations.

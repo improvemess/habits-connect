@@ -90,12 +90,11 @@ describe('logging hygiene', () => {
         readerToken: READER_TOKEN,
         key: KEY,
         addedAt: '2026-01-01T00:00:00.000Z',
-        source: 'invite',
+        source: 'grant',
       },
     ]);
     // Stale clients may still send an invite link to the removed tool and endpoint.
     await call('add_share', { inviteUrl: INVITE, displayName: 'Anna' });
-    await call('list_shares', {});
     await call('habits_share_list', {});
     await call('habits_share_get_entries', { habit: SHARE_ID });
     // Without and with the write scope; the latter reaches the habits-server.
