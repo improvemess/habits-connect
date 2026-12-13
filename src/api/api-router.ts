@@ -2,9 +2,9 @@ import { Router } from 'express';
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js';
 import type { OAuthTokenVerifier } from '@modelcontextprotocol/sdk/server/auth/provider.js';
 import { rateLimit } from 'express-rate-limit';
-import { addReadRoutes, type ReadDeps } from './read-routes.js';
-
-type ApiDeps = ReadDeps;
+import { addReadRoutes } from './read-routes.js';
+import type { ApiDeps } from './shared-habit.js';
+import { addWriteRoutes } from './write-routes.js';
 
 export interface ApiRouterOptions {
   deps: ApiDeps;
@@ -40,5 +40,6 @@ export function createApiRouter(options: ApiRouterOptions): Router {
     }),
   );
   addReadRoutes(router, options.deps);
+  addWriteRoutes(router, options.deps);
   return router;
 }
