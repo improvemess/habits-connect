@@ -131,7 +131,7 @@ export function createApp(options: AppOptions = {}): express.Application {
   app.use(
     '/api/v1',
     createApiRouter({
-      deps: { vaultStore, identities, writes, habitOverview, inbox, limits },
+      deps: { vaultStore, shares, identities, writes, habitOverview, inbox, limits },
       verifier: provider,
       resourceUrl,
       resourceMetadataUrl,

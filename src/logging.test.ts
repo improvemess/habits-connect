@@ -142,6 +142,10 @@ describe('logging hygiene', () => {
       .set('Authorization', auth)
       .set('Content-Type', 'application/json')
       .send(`{"date": "${BODY_SECRET}", broken`);
+    await request(app).delete(`${api}/${BODY_SECRET}`).set('Authorization', auth);
+    await request(app).delete(api).set('Authorization', auth).send({ confirm: BODY_SECRET });
+    await request(app).delete(`${api}/${SHARE_ID}`).set('Authorization', auth);
+    await request(app).delete(api).set('Authorization', auth).send({ confirm: true });
     await call('habits_share_remove', { share: SHARE_ID });
     await call('habits_share_delete_all', { confirm: true });
     await call('habits_share_delete_all', { confirm: BODY_SECRET });

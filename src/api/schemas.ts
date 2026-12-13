@@ -117,3 +117,16 @@ export const writesResponse = z.object({
     }),
   ),
 });
+
+export const removeResponse = z.object({
+  removed: storedShare.pick({ shareId: true, label: true }).partial({ label: true }),
+});
+
+export const deleteAllBody = z.strictObject({
+  confirm: z.literal(true).describe('Must be true: the deletion cannot be undone'),
+});
+
+export const deleteAllResponse = z.object({
+  deleted: z.literal(true),
+  notes: z.array(z.string()).describe('What happened on the habits-servers, in plain words'),
+});
