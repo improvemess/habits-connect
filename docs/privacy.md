@@ -62,6 +62,9 @@ tokens), the habit data, conversations.
 
 Share keys, connect codes and tokens are never written to logs or error messages.
 
+**Programs using the HTTP API** get the same data as an assistant with the same permissions. What
+such a program stores or passes on is up to its operator.
+
 ## Legal basis and recipients
 
 The processing is needed to provide the service you request. Data is passed on only as follows:

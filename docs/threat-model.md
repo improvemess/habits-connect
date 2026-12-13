@@ -219,6 +219,22 @@ client to act only on the user's own request. What limits the damage is that the
 default and the limits above. Within them a tricked assistant can record wrong entries, so users
 should connect with write access only assistants they trust to act on their words.
 
+## HTTP API
+
+`/api/v1` offers what the MCP tools offer, with the same OAuth access tokens, scopes and limits of
+the vault; it adds no way to reach a vault. What differs:
+
+- **Clients that keep tokens.** An automation (for example a home automation system) stays signed
+  in by refreshing its tokens. Its stored refresh token contains the vault key in encrypted form:
+  whoever copies it can act with its scopes until it expires (30 days, renewed with each use), and
+  a single token cannot be revoked. Rotating `JWT_SECRET` signs out every client. Grant such a
+  client only the scopes it needs.
+- **Cross-site requests.** Only a bearer token authenticates, never a cookie, and no CORS headers
+  are sent.
+- **Leaks through answers or logs.** Every response is parsed with a schema that has no field for
+  keys or tokens; share ids are masked in the access log and answers are `no-store`.
+- **Abuse.** 300 requests per 15 minutes and IP, before the token is checked.
+
 ## Web session started on consent
 
 Allowing an app on the consent page also starts the web session of `/friend`, so the user does not

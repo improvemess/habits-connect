@@ -86,6 +86,34 @@ VS Code GitHub Copilot, Microsoft 365 Copilot, Goose, Postman, MCPJam and Arches
 same text answer and ignore the card. The card gets names, colour, streak and days, no ids, keys,
 tokens or fingerprints, and loads nothing from the network.
 
+## HTTP API
+
+Everything the tools do is also available as JSON below `<PUBLIC_BASE_URL>/api/v1`, for clients
+that do not speak MCP. The OpenAPI 3.1 document is served at `/api/v1/openapi.json` (no token
+needed).
+
+| Request                                 | Tool                        | Scope              |
+| --------------------------------------- | --------------------------- | ------------------ |
+| `GET /api/v1/habits`                    | `habits_share_list`         | `read` or `manage` |
+| `GET /api/v1/habits/{shareId}/entries`  | `habits_share_get_entries`  | `read`             |
+| `POST /api/v1/habits/{shareId}/entries` | `habits_share_set_entry`    | `read` and `write` |
+| `GET /api/v1/habits/{shareId}/writes`   | `habits_share_write_status` | `read` and `write` |
+| `DELETE /api/v1/habits/{shareId}`       | `habits_share_remove`       | `manage`           |
+| `DELETE /api/v1/habits`                 | `habits_share_delete_all`   | `manage`           |
+
+Scopes are written without their prefix `habits-share:`. Habits are addressed by `shareId` only.
+
+```bash
+curl -H "Authorization: Bearer $ACCESS_TOKEN" https://habits-mcp.example.com/api/v1/habits
+```
+
+- **Tokens** are those of the [OAuth flow](#oauth-flow) below, the same as for MCP (their resource
+  is `<PUBLIC_BASE_URL>/mcp`). There are no API keys.
+- **Errors** are `{"error": "<code>", "message": "<text>"}`; the codes are in the OpenAPI document.
+- **Writing** answers `202` with `status: "pending"`: the owner's phone decides later. After
+  `not_confirmed`, retry with the returned `requestId`.
+- **Limit:** 300 requests per 15 minutes and IP. Every list call asks the habits-servers.
+
 ## Security
 
 Outbound requests to share servers are guarded against SSRF (https only, no private or metadata
