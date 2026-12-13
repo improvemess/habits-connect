@@ -1,131 +1,40 @@
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
-  OwnerKeyChangedError,
   toTsv,
-  UnsupportedServerError,
-  WriteContentInvalidError,
-  WriteSubmitError,
   type HabitKind,
   type ShareConfig,
   type SubmittedWrite,
   type SubmittedWriteStatus,
   type WriteRequest,
-  type WriteOperation,
-  type WriteState,
   type WriteSubmitFailureReason,
 } from '@improvemess/lib-habits-share';
 import { findHabit } from '../../habits/find-habit.js';
-import type { HabitDetails } from '../../habits/overview.js';
+import { readHabit } from '../../habits/read.js';
 import {
-  isWaiting,
-  listWrites,
-  pinnedShare,
-  rememberUndone,
-  writeTarget,
-} from '../../habits/writes.js';
-import { IdentityGoneError, NoIdentityError } from '../../identity/identity-service.js';
+  accessFailure,
+  submitEntry,
+  type AccessFailure,
+  type SubmitInput,
+  type SubmitOutcome,
+} from '../../habits/submit.js';
+import { isWaiting, listWrites } from '../../habits/writes.js';
 import { SCOPE_READ, SCOPE_WRITE } from '../../oauth/scopes.js';
 import type { VaultBlob } from '../../shares/share-management.js';
-import type { VaultDocument } from '../../vault/vault-document.js';
 import { requireMcpBlob, requireMcpScope } from '../auth-context.js';
 import {
+  advice,
   cellText,
   describeSearch,
   describeSubject,
-  loadShares,
-  mapReadError,
+  loadForTool,
   text,
 } from './habits-share-read.js';
 import { inboxNotice } from './inbox-notice.js';
 import type { ToolDeps } from './index.js';
 import { FRIEND_PAGE, NOTHING_SHARED } from './wording.js';
 
-/** The longest window an owner can open; how many of these days count is only known there. */
-const MAX_DAYS_BACK = 7;
-const DAY_MS = 86_400_000;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-interface EntryInput {
-  done?: boolean | undefined;
-  amount?: number | undefined;
-  durationMinutes?: number | undefined;
-  timeOfDay?: string | undefined;
-  mode: WriteOperation;
-}
-
-interface EntryContent {
-  op: WriteOperation;
-  state: WriteState;
-  value?: number | undefined;
-  timeOfDay?: number | undefined;
-}
-
-/** Which of `done`, `amount`, `durationMinutes` and `timeOfDay` a habit of a kind takes. */
-const EXPECTED: Record<HabitKind, string> = {
-  YES_NO: 'This is a yes/no habit: pass done (and optionally timeOfDay if done is true).',
-  MEASURABLE: 'This habit records a number: pass amount (and optionally timeOfDay).',
-  RECORD_ONLY: 'This habit records a number: pass amount (and optionally timeOfDay).',
-  DURATION: 'This habit records a duration: pass durationMinutes (and optionally timeOfDay).',
-  TIME_OF_DAY: 'This habit records a time of day: pass only timeOfDay.',
-};
-
-function minutesOfDay(time: string): number {
-  const [hours, minutes] = time.split(':').map(Number);
-  return (hours ?? 0) * 60 + (minutes ?? 0);
-}
-
-/** The write for a habit of this kind, or the reason why the input does not fit it. */
-function entryContent(kind: HabitKind, input: EntryInput): EntryContent | string {
-  const { done, amount, durationMinutes, mode: op } = input;
-  const timeOfDay = input.timeOfDay === undefined ? undefined : minutesOfDay(input.timeOfDay);
-  if (op === 'add' && kind !== 'MEASURABLE' && kind !== 'RECORD_ONLY') {
-    return 'mode "add" only works for habits that record a number. Use mode "set".';
-  }
-  const given = [done, amount, durationMinutes].filter((v) => v !== undefined).length;
-  switch (kind) {
-    case 'YES_NO':
-      return done === undefined || given !== 1 || (!done && timeOfDay !== undefined)
-        ? EXPECTED[kind]
-        : { op, state: done ? 'YES' : 'NO', timeOfDay };
-    case 'MEASURABLE':
-    case 'RECORD_ONLY':
-      if (amount === undefined || given !== 1) {
-        return EXPECTED[kind];
-      }
-      return op === 'add' && amount === 0
-        ? 'Pass an amount greater than 0 to add.'
-        : { op, state: 'VALUE', value: amount, timeOfDay };
-    case 'DURATION':
-      return durationMinutes === undefined || given !== 1
-        ? EXPECTED[kind]
-        : { op, state: 'VALUE', value: durationMinutes, timeOfDay };
-    case 'TIME_OF_DAY':
-      return timeOfDay === undefined || given !== 0
-        ? EXPECTED[kind]
-        : { op, state: 'VALUE', value: timeOfDay };
-  }
-}
-
-/**
- * The owner's time zone is unknown, so one day of slack on both sides of the window. Returns the
- * reason if no owner could accept the date.
- */
-function dateProblem(date: string, historyStart: string, now: number): string | undefined {
-  const day = (offset: number): string =>
-    new Date(now + offset * DAY_MS).toISOString().slice(0, 10);
-  if (date > day(1)) {
-    return `${date} is in the future. Entries can only be recorded for today or past days.`;
-  }
-  if (date < day(-MAX_DAYS_BACK)) {
-    return (
-      `${date} is too long ago. Entries can be recorded for today and yesterday, or up to ` +
-      `${MAX_DAYS_BACK} days back if the owner allows it.`
-    );
-  }
-  return date < historyStart ? `The habit only starts on ${historyStart}.` : undefined;
-}
 
 const REFUSED: Record<WriteSubmitFailureReason, string> = {
   'not-allowed': 'The owner does not allow you to record entries in this habit.',
@@ -137,146 +46,73 @@ const REFUSED: Record<WriteSubmitFailureReason, string> = {
   'rate-limited': 'Too many entries are waiting or were sent recently. Try again later.',
 };
 
-/** The failures of talking to the habits-server that submit and status share. */
-function describeAccessFailure(error: unknown): string | undefined {
-  if (error instanceof UnsupportedServerError) {
-    return 'The habits-server of this friend does not support recording entries yet.';
-  }
-  if (error instanceof OwnerKeyChangedError) {
-    return (
-      "The friend's keys do not match the ones you confirmed. Compare them again: " + FRIEND_PAGE
-    );
-  }
-  if (error instanceof NoIdentityError || error instanceof IdentityGoneError) {
-    return `This assistant has to be added as a friend again: ${FRIEND_PAGE}`;
-  }
-  return undefined;
-}
-
-/** User-facing text for a failed submit. Never includes upstream messages, keys or tokens. */
-function describeFailure(error: unknown, requestId: string): string {
-  if (error instanceof WriteSubmitError) {
-    return `Not sent. ${REFUSED[error.reason]}`;
-  }
-  if (error instanceof WriteContentInvalidError) {
-    return 'Not sent. This entry does not fit the habit.';
-  }
-  const access = describeAccessFailure(error);
-  if (access !== undefined) {
-    return `Not sent. ${access}`;
-  }
-  return (
-    'The entry could not be sent, or the answer got lost. To try again, call with the same ' +
-    `values and requestId ${requestId}, so that it cannot be recorded twice.`
-  );
-}
-
-function sameContent(write: SubmittedWrite, date: string, content: EntryContent): boolean {
-  const sent = write.request;
-  return (
-    sent === undefined ||
-    (sent.date === date &&
-      sent.op === content.op &&
-      sent.state === content.state &&
-      sent.value === content.value &&
-      sent.timeOfDay === content.timeOfDay)
-  );
-}
+const ACCESS_FAILURE: Record<AccessFailure, string> = {
+  'server-unsupported': 'The habits-server of this friend does not support recording entries yet.',
+  'owner-key-changed':
+    "The friend's keys do not match the ones you confirmed. Compare them again: " + FRIEND_PAGE,
+  'identity-gone': `This assistant has to be added as a friend again: ${FRIEND_PAGE}`,
+};
 
 /** Never says that something was recorded unless the owner's phone signed that it was. */
-function describeResult(
-  write: SubmittedWrite,
-  subject: string,
-  date: string,
-  content: EntryContent,
-): ReturnType<typeof text> {
-  if (!sameContent(write, date, content)) {
-    return text(
-      `Nothing new was sent: requestId ${write.requestId} belongs to a different entry. ` +
-        'Call again without requestId.',
-      true,
-    );
-  }
+function describeSent(write: SubmittedWrite, subject: string, date: string): string {
   const reason = write.reason === undefined ? '' : ` (${write.reason})`;
   const message =
     write.status === 'pending'
       ? "Sent to the owner's phone, applied at its next sync (usually within 15 minutes). " +
         'It is not recorded yet, and the phone decides whether it is.'
       : "This request was sent before and the owner's phone has answered it.";
-  return text(
+  return (
     `status: ${write.status}${reason}\n${message}\n${subject}, ${date}\n` +
-      `requestId: ${write.requestId}`,
+    `requestId: ${write.requestId}`
   );
 }
 
-type Submit = EntryInput & { date: string; requestId?: string | undefined };
-
-async function submit(
-  deps: ToolDeps,
-  blob: VaultBlob,
-  doc: VaultDocument,
+/** User-facing text for the outcome. Never includes upstream messages, keys or tokens. */
+function describeOutcome(
+  outcome: SubmitOutcome,
+  subject: string,
   share: ShareConfig,
-  habit: HabitDetails,
-  input: Submit,
-): Promise<ReturnType<typeof text>> {
-  const { metadata, permissions } = habit;
-  const subject = describeSubject({ ...share, name: cellText(metadata?.name ?? share.label) });
-  if (permissions === undefined) {
-    return text(
-      `Not sent. The habits-server of ${subject} does not support recording entries yet.`,
-      true,
-    );
-  }
-  if (!permissions.includes('write')) {
-    return text(
-      `Not sent. ${share.sharedBy ?? 'The owner'} has not allowed you to record entries in ` +
-        `${subject}. The owner can allow it in the app.`,
-      true,
-    );
-  }
-  if (metadata?.kind === undefined) {
-    return text(
-      `Not sent. Entries of this kind of habit cannot be recorded yet: ${subject}.`,
-      true,
-    );
-  }
-  const content = entryContent(metadata.kind, input);
-  if (typeof content === 'string') {
-    return text(`Not sent. ${content}`, true);
-  }
-  const problem = dateProblem(input.date, metadata.historyStart, Date.now());
-  if (problem !== undefined) {
-    return text(`Not sent. ${problem}`, true);
-  }
-  const pinned = pinnedShare(doc, share);
-  if (pinned?.entry.revision === undefined) {
-    return text(
-      `Not sent. ${subject} has to be shared with this assistant again before entries can be ` +
-        `recorded: ${FRIEND_PAGE}`,
-      true,
-    );
-  }
-  const { entry, friend } = pinned;
-  const keyRevision = pinned.entry.revision;
-  const requestId = input.requestId ?? randomUUID();
-  try {
-    const target = await writeTarget(deps.identities, blob, share, friend);
-    const write = await deps.writes.submitOrFail({
-      ...target,
-      keyRevision,
-      kind: metadata.kind,
-      requestId,
-      date: input.date,
-      ...content,
-    });
-    // A retry may show an older answer of a request the owner undid since.
-    const current: SubmittedWrite = new Set(entry.undoneRequestIds).has(write.requestId)
-      ? { ...write, status: 'undone', reason: undefined }
-      : write;
-    await rememberUndone(deps, blob, entry, [current]);
-    return describeResult(current, subject, input.date, content);
-  } catch (error) {
-    return text(describeFailure(error, requestId), true);
+  date: string,
+): ReturnType<typeof text> {
+  const refuse = (why: string): ReturnType<typeof text> => text(`Not sent. ${why}`, true);
+  switch (outcome.kind) {
+    case 'sent':
+      return text(describeSent(outcome.write, subject, date));
+    case 'request-id-mismatch':
+      return text(
+        `Nothing new was sent: requestId ${outcome.requestId} belongs to a different entry. ` +
+          'Call again without requestId.',
+        true,
+      );
+    case 'server-unsupported':
+      return refuse(`The habits-server of ${subject} does not support recording entries yet.`);
+    case 'not-allowed':
+      return refuse(
+        `${share.sharedBy ?? 'The owner'} has not allowed you to record entries in ` +
+          `${subject}. The owner can allow it in the app.`,
+      );
+    case 'kind-unsupported':
+      return refuse(`Entries of this kind of habit cannot be recorded yet: ${subject}.`);
+    case 'share-again':
+      return refuse(
+        `${subject} has to be shared with this assistant again before entries can be ` +
+          `recorded: ${FRIEND_PAGE}`,
+      );
+    case 'invalid-input':
+    case 'date-out-of-range':
+      return refuse(outcome.message);
+    case 'refused':
+      return refuse(REFUSED[outcome.reason]);
+    case 'content-invalid':
+      return refuse('This entry does not fit the habit.');
+    case 'access':
+      return refuse(ACCESS_FAILURE[outcome.failure]);
+    case 'unknown':
+      return text(
+        'The entry could not be sent, or the answer got lost. To try again, call with the same ' +
+          `values and requestId ${outcome.requestId}, so that it cannot be recorded twice.`,
+        true,
+      );
   }
 }
 
@@ -285,9 +121,9 @@ async function setEntry(
   blob: VaultBlob,
   habit: string,
   friend: string | undefined,
-  input: Submit,
+  input: SubmitInput,
 ): Promise<ReturnType<typeof text>> {
-  const loaded = await loadShares(deps.vaultStore, deps.limits);
+  const loaded = await loadForTool(deps.vaultStore, deps.limits);
   if ('failure' in loaded) {
     return loaded.failure;
   }
@@ -299,22 +135,24 @@ async function setEntry(
     // Nothing was sent, also if several habits match.
     return { ...describeSearch(search), isError: true };
   }
-  let details: HabitDetails | undefined;
-  try {
-    details = await deps.habitOverview.getEntries([search.share], search.share.shareId);
-  } catch (error) {
-    const mapped = mapReadError(error);
+  const read = await readHabit(deps.habitOverview, loaded, search.share, {});
+  if (read.kind === 'unknown') {
+    return text('Unknown shared habit. See habits_share_list for what is shared.', true);
+  }
+  if (read.kind !== 'ok') {
     return text(
-      mapped === undefined
-        ? 'Not sent. The shared habit could not be reached or opened.'
-        : `status: ${mapped.status}. ${mapped.advice(search.share)}`,
+      read.kind === 'problem'
+        ? `status: ${read.problem}. ${advice(read.problem, search.share)}`
+        : 'Not sent. The shared habit could not be reached or opened.',
       true,
     );
   }
-  if (details === undefined) {
-    return text('Unknown shared habit. See habits_share_list for what is shared.', true);
-  }
-  return submit(deps, blob, loaded.doc, search.share, details, input);
+  const subject = describeSubject({
+    ...search.share,
+    name: cellText(read.details.metadata?.name ?? search.share.label),
+  });
+  const outcome = await submitEntry(deps, blob, loaded.doc, search.share, read.details, input);
+  return describeOutcome(outcome, subject, search.share, input.date);
 }
 
 const MEANING: Record<SubmittedWriteStatus, string> = {
@@ -391,7 +229,7 @@ async function writeStatus(
   habit: string,
   friend: string | undefined,
 ): Promise<ReturnType<typeof text>> {
-  const loaded = await loadShares(deps.vaultStore, deps.limits);
+  const loaded = await loadForTool(deps.vaultStore, deps.limits);
   if ('failure' in loaded) {
     return loaded.failure;
   }
@@ -417,8 +255,11 @@ async function writeStatus(
     }
     return statusAnswer(subject, writes, item?.kind);
   } catch (error) {
+    const failure = accessFailure(error);
     return text(
-      describeAccessFailure(error) ?? 'The status could not be fetched. Try again later.',
+      failure === undefined
+        ? 'The status could not be fetched. Try again later.'
+        : ACCESS_FAILURE[failure],
       true,
     );
   }
