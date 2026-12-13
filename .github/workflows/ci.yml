@@ -152,7 +152,7 @@ jobs:
           context: .
           push: false
           load: true
-          tags: habits-mcp-server:ci
+          tags: habits-connect:ci
           secrets: |
             npmtoken=${{ secrets.GITHUB_TOKEN }}
           cache-from: type=gha
@@ -165,7 +165,7 @@ jobs:
               -v smoke-data:/data \
               -e JWT_SECRET=smoke-jwt-secret \
               -e PUBLIC_BASE_URL=http://localhost:3000 \
-              habits-mcp-server:ci
+              habits-connect:ci
             for i in $(seq 1 20); do
               curl -fsS http://localhost:3000/health && return 0
               sleep 1
@@ -182,6 +182,12 @@ jobs:
           fi
           docker exec smoke node --input-type=module -e \
             "import { FileVaultStore } from '/app/dist/vault/file-vault-store.js'; await new FileVaultStore('/data').put('smoke', new Uint8Array([1, 2, 3]));"
+          docker stop -t 10 smoke
+          code="$(docker inspect -f '{{.State.ExitCode}}' smoke)"
+          if [ "$code" != "0" ]; then
+            echo "::error::Container ignored SIGTERM (exit code $code)"
+            exit 1
+          fi
           docker rm -f smoke
           run_container
           echo

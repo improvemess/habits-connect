@@ -129,7 +129,7 @@ describe('/mcp tool context', () => {
         },
       })
       .expect(200);
-    expect(res.text).toContain('habits-mcp-server');
+    expect(res.text).toContain('habits-connect');
   });
 
   it('does not offer GET or DELETE (stateless)', async () => {

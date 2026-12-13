@@ -50,7 +50,7 @@ const ACCESS_FAILURE: Record<AccessFailure, string> = {
   'server-unsupported': 'The habits-server of this friend does not support recording entries yet.',
   'owner-key-changed':
     "The friend's keys do not match the ones you confirmed. Compare them again: " + FRIEND_PAGE,
-  'identity-gone': `This assistant has to be added as a friend again: ${FRIEND_PAGE}`,
+  'identity-gone': `This connected service has to be added as a friend again: ${FRIEND_PAGE}`,
 };
 
 /** Never says that something was recorded unless the owner's phone signed that it was. */
@@ -95,7 +95,7 @@ function describeOutcome(
       return refuse(`Entries of this kind of habit cannot be recorded yet: ${subject}.`);
     case 'share-again':
       return refuse(
-        `${subject} has to be shared with this assistant again before entries can be ` +
+        `${subject} has to be shared with this connected service again before entries can be ` +
           `recorded: ${FRIEND_PAGE}`,
       );
     case 'invalid-input':
@@ -201,7 +201,7 @@ function statusAnswer(
   if (writes.length === 0) {
     return text(
       `No sent entries are listed for ${subject}. One that disappeared without an answer was ` +
-        'not recorded, as far as this assistant knows.',
+        'not recorded, as far as this connected service knows.',
     );
   }
   const now = Date.now();
@@ -249,7 +249,7 @@ async function writeStatus(
     const writes = await listWrites(deps, blob, loaded.doc, search.share);
     if (writes === undefined) {
       return text(
-        `No status for ${subject}: it has to be shared with this assistant again: ${FRIEND_PAGE}`,
+        `No status for ${subject}: it has to be shared with this connected service again: ${FRIEND_PAGE}`,
         true,
       );
     }

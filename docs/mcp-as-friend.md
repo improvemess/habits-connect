@@ -5,7 +5,7 @@ detail). It follows the spec for link-less sharing,
 [habits-server#25](https://github.com/improvemess/habits-server/issues/25), and belongs to the epic
 [habits#36](https://github.com/improvemess/habits/issues/36). It is the only way to share with this
 server: invite links were removed
-([habits-mcp-server#32](https://github.com/improvemess/habits-mcp-server/issues/32)). See the
+([habits-connect#32](https://github.com/improvemess/habits-connect/issues/32)). See the
 [user guide](user-guide.md), the [threat model](threat-model.md) and the
 [privacy statement](privacy.md).
 
@@ -17,7 +17,7 @@ exactly one habit.
 
 The project _Friends: link-less sharing_ lets a user share a habit by picking a friend; the app
 seals the share key to the friend's public key and uploads it as a _grant_. If this server takes
-part as a friend, the user connects it **once** and afterwards shares habits to "AI assistant" like to
+part as a friend, the user connects it **once** and afterwards shares habits to "Connected service" like to
 any other friend. No link per habit, no key in a chat.
 
 ## Non-negotiable: end-to-end encryption does not change
@@ -41,7 +41,7 @@ https://<instance>/friend#s=<habits-server base URL>&c=<friend code>&fp=<fingerp
 
 - `s`: the habits-server the identity is registered on. Friends only work within one server, and
   sharers can be on different servers, so the user picks it when creating the link (default
-  `https://uhabits.oliverlorenz.com`).
+  `https://share.habits.improvemess.com`).
 - `c`: a single-use, expiring friend code issued by habits-server
   ([habits-server#27](https://github.com/improvemess/habits-server/issues/27)).
 - `fp`: the fingerprint (safety number) of this server's public key for that user. The app pins the
@@ -75,7 +75,7 @@ MCP side's requirement list, not the final format.
   API sits under `/shares/api` because the cookie is scoped to `/shares`. The page also lists and
   removes shares and deletes all data.
 - The user may name the server when creating the link (at most 40 characters, default
-  "AI assistant"). The name goes to habits-server with the friend code, which is what the app shows
+  "Connected service"). The name goes to habits-server with the friend code, which is what the app shows
   for the friend; it is also the reader name of redeemed grants. It is stored with the identity in
   the vault. habits-server cannot rename a friendship, so a new name applies to new links only.
   Identities registered earlier as "Claude" stay as they are: that name was only visible in the

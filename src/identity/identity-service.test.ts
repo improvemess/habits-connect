@@ -65,7 +65,7 @@ describe('IdentityService', () => {
       { name: string },
     ];
     expect(server).toBe(SERVER);
-    expect(options.name).toBe('AI assistant');
+    expect(options.name).toBe('Connected service');
     expect(lib.verifyRegistration(registration, SERVER)).toBe(true);
 
     const stored = await store.get(blob.blobId);

@@ -19,13 +19,7 @@ function keyFor(purpose: TokenPurpose): Uint8Array {
   let key = keys.get(purpose);
   if (key === undefined) {
     key = new Uint8Array(
-      hkdfSync(
-        'sha256',
-        config.jwtSecret,
-        '',
-        `habits-mcp-server token encryption v1:${purpose}`,
-        32,
-      ),
+      hkdfSync('sha256', config.jwtSecret, '', `habits-connect token encryption v1:${purpose}`, 32),
     );
     keys.set(purpose, key);
   }

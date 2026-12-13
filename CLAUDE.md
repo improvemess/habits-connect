@@ -146,7 +146,7 @@ filenames, static members before the constructor before instance methods.
 
 PR titles follow Conventional Commits and drive `semantic-release` on `main` (`feat` = minor,
 `fix`/`perf` = patch, `!` = major). A release builds and pushes
-`ghcr.io/improvemess/habits-mcp-server`. Never bump versions by hand. Because
+`ghcr.io/improvemess/habits-connect`. Never bump versions by hand. Because
 `@improvemess/lib-habits-share` is published to GitHub Packages, every `npm ci` (CI jobs, the
 Docker build) needs an authenticated token — see [.npmrc](.npmrc) and the `secrets: npmtoken=...`
 build-secret mount in [Dockerfile](Dockerfile).

@@ -211,7 +211,7 @@ describe('habits_share_list', () => {
       expect(result?.content).toEqual([
         {
           type: 'text',
-          text: 'Nothing is shared with you yet. Add this assistant as a friend in the app, then share a habit. Setup: http://localhost:3000/friend',
+          text: 'Nothing is shared with you yet. Add this connected service as a friend in the app, then share a habit. Setup: http://localhost:3000/friend',
         },
       ]);
       const entries = await call(ctx.app, ctx.auth, 'habits_share_get_entries', { habit: 'x' });
@@ -389,8 +389,8 @@ describe('habits_share_get_entries', () => {
 describe('habits_share_get_entries failures', () => {
   it.each([
     ['access-revoked', 'revoked', 'habits_share_remove'],
-    ['stale-key', 'stale-key', 'share it with this assistant again'],
-    ['reader-expired', 'stale-key', 'share it with this assistant again'],
+    ['stale-key', 'stale-key', 'share it with this connected service again'],
+    ['reader-expired', 'stale-key', 'share it with this connected service again'],
   ] as const)('maps %s to status %s with advice', async (reason, status, advice) => {
     const { service } = fakeOverview({
       getEntries: () => {

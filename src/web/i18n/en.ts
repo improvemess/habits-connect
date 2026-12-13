@@ -3,7 +3,7 @@
  * The connect code is called "password" in the UI.
  */
 export const en = {
-  appTitle: 'Connect your AI assistant',
+  appTitle: 'Connect your service',
   trust: {
     visible:
       'While it answers you, this server and the people who run it can read the shared habits.',
@@ -39,7 +39,7 @@ export const en = {
     cancel: 'Cancel',
     confirmMissing: 'Please confirm that you saved the password.',
     nextTitle: 'Next: connect the app',
-    next: 'After allowing, open {address} in this browser to add this assistant on your phone. Allowing also signs you in there for 15 minutes.',
+    next: 'After allowing, open {address} in this browser to add this service on your phone. Allowing also signs you in there for 15 minutes.',
     returnsTo: 'After your answer you are sent back to {host}.',
   },
   codeError: 'That password did not work. Check it and try again.',
@@ -65,20 +65,21 @@ export const en = {
     guide: 'User guide',
   },
   friend: {
-    title: 'Your AI assistant',
+    title: 'Your connected service',
     loading: 'Loading',
     landingTitle: 'Friend link',
     landingText:
-      'This link adds an AI assistant as your friend in Improvemess Habits. It contains no secret.',
-    landingAi: 'This is an AI assistant, not a person.',
+      'This link adds a connected service as your friend in Improvemess Habits. It contains no secret.',
+    landingAi:
+      'This is a connected service, not a person. With your permission it can also write entries.',
     openInApp: 'Open in the app',
     getApp: 'Get the app',
     safetyNumber: 'Safety number',
     landingCompare: 'The app shows this number too. Compare them before you confirm.',
-    landingManage: 'Sign in to this assistant',
+    landingManage: 'Sign in to this service',
     signIn: 'Sign in',
     password: 'Password',
-    passwordHint: 'You get a password when you connect your AI assistant for the first time.',
+    passwordHint: 'You get a password when you connect your service for the first time.',
     step: 'Step {n} of 3',
     addTitle: 'Add to your phone',
     addText:
@@ -87,7 +88,7 @@ export const en = {
     qrLabel: 'QR code of the friend link',
     copyLink: 'Copy link',
     details: 'Details',
-    linkFingerprint: 'Safety number of this assistant',
+    linkFingerprint: 'Safety number of this service',
     name: 'Name shown in your app (optional)',
     useName: 'Use this name',
     advanced: 'Advanced',
@@ -104,7 +105,7 @@ export const en = {
     emojiCheckLost:
       'This server offered the emoji comparison before and does not now. You can still compare the safety number. If you did not expect this, do not connect.',
     landingEmojis:
-      'After you send the request, the app and the assistant page show seven emojis. Compare them.',
+      'After you send the request, the app and the service page show seven emojis. Compare them.',
     shareTitle: 'Share a habit',
     connected: 'Connected',
     shareIntro: 'Now share a habit in the app.',
@@ -114,18 +115,18 @@ export const en = {
     overviewTitle: 'Friends and their habits',
     noFriends: 'No friends yet.',
     addFriend: 'Add a friend',
-    identities: 'This assistant',
+    identities: 'This service',
     noIdentities: 'Not registered on a server yet.',
     signOut: 'Sign out',
     signOutAll: 'Sign out all clients',
     signOutAllHint:
-      'Ends the access of every assistant and program that uses your password. Each has to sign in again.',
+      'Ends the access of every program that uses your password. Each has to sign in again.',
     signedOutAll: 'All clients are signed out.',
     stay: 'Stay signed in',
     deleteTitle: 'Delete all my data',
     deleteWarning: 'Warning: this cannot be undone.',
     deleteText:
-      'All habits shared with this assistant are removed from this server, with their keys, and all its friendships end. Friends would have to share again. Your password keeps working but finds nothing.',
+      'All habits shared with this service are removed from this server, with their keys, and all its friendships end. Friends would have to share again. Your password keeps working but finds nothing.',
     deleteAck: 'I understand that everything will be deleted for good.',
     deleteButton: 'Delete all my data',
     noScript: 'This page needs JavaScript.',
@@ -166,7 +167,7 @@ export const en = {
     mismatch:
       'Not connected, nothing was shared. A difference means that somebody may be in between, or that the request did not come from your phone. Try again with a new code. If it happens again, do not connect over this network.',
     mismatchRemoved:
-      'Friend removed. A difference means that somebody may be in between, or that this was not your phone. If you shared habits with this assistant, stop sharing them in the app and also change their keys.',
+      'Friend removed. A difference means that somebody may be in between, or that this was not your phone. If you shared habits with this service, stop sharing them in the app and also change their keys.',
     checked: 'Checked',
     notChecked: 'Not checked',
     compare: 'Compare emojis',
@@ -189,8 +190,7 @@ export const en = {
     remove: 'Remove',
     keep: 'Cancel',
     removed: 'Removed {name}.',
-    removeHabitAsk:
-      'Remove "{name}" from this assistant? To see it again it has to be shared again.',
+    removeHabitAsk: 'Remove "{name}" from this service? To see it again it has to be shared again.',
     removeFriend: 'Remove friend',
     removeFriendAsk: 'Remove {name}? Their habits stop working here. What was already read stays.',
     friendRemoved: 'Friend removed.',
@@ -220,10 +220,10 @@ export const en = {
       'The server could not be reached. Check the address: the host name must exist and answer.',
     serverNotAllowed: 'This server address is not allowed.',
     invalidServer: 'The server address is not valid.',
-    identityGone: 'The server does not know this assistant any more. Create a new friend link.',
-    noIdentity: 'This assistant is not registered on that server yet.',
+    identityGone: 'The server does not know this service any more. Create a new friend link.',
+    noIdentity: 'This service is not registered on that server yet.',
     identityUnreachable: 'The server could not be reached. Check the address or try again later.',
-    identityInvalidKey: 'The server did not accept the key of this assistant.',
+    identityInvalidKey: 'The server did not accept the key of this service.',
     identityExists: 'This key is already registered on the server.',
     identityLimit: 'The server does not accept more registrations.',
     friendRateLimited: 'Too many requests to the server, try again in a moment.',

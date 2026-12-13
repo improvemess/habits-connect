@@ -1,6 +1,6 @@
 # Privacy statement
 
-This statement describes what the software habits-mcp-server does with personal data. An
+This statement describes what the software habits-connect does with personal data. An
 instance is run by an _operator_, who is responsible for that instance. This document describes
 the software; the operator may add to it. Ask the operator who they are and how to reach them.
 
@@ -19,7 +19,7 @@ the software; the operator may add to it. Ask the operator who they are and how 
   of this server for you, your friendships with the people who share with you, which shares they
   grant to this identity and when it signs in. It does not learn share keys: grants are sealed to
   the identity key, which only you (and, while a request runs, the operator) can open. It also
-  stores the name of this server that you chose (default "AI assistant"). If you let an assistant
+  stores the name of this server that you chose (default "Connected service"). If you let an assistant
   record entries, habits-server relays them to the owner's app encrypted: it sees who sent a
   request for which share, when and how large it is, not the date or value and not the answer. This
   server keeps no copy.

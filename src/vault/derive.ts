@@ -1,6 +1,6 @@
 import { hkdfSync } from 'node:crypto';
 
-const SALT = Buffer.from('improvemess-habits-mcp-server/vault/v1');
+const SALT = Buffer.from('improvemess-habits-connect/vault/v1');
 const INFO_BLOB_ID = Buffer.from('blob-id');
 const INFO_BLOB_KEY = Buffer.from('blob-key');
 
