@@ -31,6 +31,10 @@ to your shares so that it can decrypt them for you.
 If you do not accept that the operator could read your shared habits, run your own instance or use
 the single-user [habits-share-server](https://github.com/improvemess/habits-share-server) yourself.
 
+In the app and on the web page the instance is a **connected service**, not a person. That covers
+an AI assistant and every other program that uses your password, for example a home automation.
+With the write permission it can also send entries for habits that allow it.
+
 ## Connect your assistant
 
 The web pages are in English or German, after the language of your browser.
@@ -110,13 +114,13 @@ phone has done its part:
    shows the safety number to compare instead; do not accept if your phone shows emojis then.
    Nothing is accepted by itself. Requests wait up to 7 days.
 3. **Share a habit** in the app: open a habit, tap Sharing and turn on the new friend
-   ("AI assistant" unless you named it otherwise). The page shows the habit when it has arrived,
+   ("Connected service" unless you named it otherwise). The page shows the habit when it has arrived,
    usually within a minute or two. While the page is not open, the assistant fetches new habits
    with its next tool call and tells you what was added (name and host, never keys). A client that may only
    read does this too.
 
 When you come back, the page shows your friends and the habits they share, with **Add a friend**
-for the next one. "Advanced" holds the server (the default is `https://uhabits.oliverlorenz.com`;
+for the next one. "Advanced" holds the server (the default is `https://share.habits.improvemess.com`;
 a friend on another habits-server needs a separate link for that server), the identities of this
 assistant, **Sign out** and **Delete all my data**.
 

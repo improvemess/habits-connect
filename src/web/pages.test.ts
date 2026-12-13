@@ -32,7 +32,7 @@ describe('web page languages', () => {
   });
 
   it.each([
-    ['/friend', 'Dein KI-Assistent', 'Your AI assistant'],
+    ['/friend', 'Dein verbundener Dienst', 'Your connected service'],
     ['/docs/privacy', 'Datenschutz und Vertrauensmodell', 'Privacy and trust model'],
   ])('serves %s in German or English after Accept-Language', async (path, german, english) => {
     const inGerman = await request(app()).get(path).set('Accept-Language', GERMAN).expect(200);

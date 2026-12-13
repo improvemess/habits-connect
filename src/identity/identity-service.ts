@@ -17,7 +17,7 @@ import type { VaultStore } from '../vault/vault-store.js';
  * The name friends and sharers see for this server unless the user chose one. Neutral on purpose:
  * any MCP client can use this server.
  */
-export const DEFAULT_ASSISTANT_NAME = 'AI assistant';
+export const DEFAULT_ASSISTANT_NAME = 'Connected service';
 /** Longest name habits-server accepts in a friend code. */
 export const MAX_ASSISTANT_NAME_LENGTH = 40;
 /** Sessions last about 15 minutes; renew a bit early. */

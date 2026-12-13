@@ -88,7 +88,7 @@ export function registerShareManagementTools(server: McpServer, deps: ToolDeps):
       annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
       description:
         'Permanently delete everything shared with you from this server, with every key. If ' +
-        "this assistant is somebody's friend, those friendships end and its key is removed " +
+        "this connected service is somebody's friend, those friendships end and its key is removed " +
         'there first. This cannot be undone; friends would have to share their habits again. ' +
         'Your password and tokens keep working but find an empty list. You must pass ' +
         'confirm=true. Requires the habits-share:manage scope.',

@@ -215,20 +215,20 @@ your data. It checks for new requests and habits while it is visible.
 
 Copy `.env.example` to `.env`.
 
-| Variable                 | Required | Description                                                                         |
-| ------------------------ | -------- | ----------------------------------------------------------------------------------- |
-| `JWT_SECRET`             | yes      | Source of the key that encrypts all tokens (HKDF)                                   |
-| `PUBLIC_BASE_URL`        | yes      | Public origin, e.g. `https://habits-mcp.example.com` (https, or http on localhost)  |
-| `DATA_DIR`               | no       | Directory for the encrypted vault files (default `./data`)                          |
-| `PORT`                   | no       | Listen port (default `3000`)                                                        |
-| `TRUST_PROXY`            | no       | Number of reverse proxies in front (default `0`), for per-client rate limits        |
-| `ALLOWED_SHARE_HOSTS`    | no       | Comma-separated habits-server hosts that may be contacted (empty = any public host) |
-| `MAX_SHARES_PER_BLOB`    | no       | Most shares per vault (default `50`)                                                |
-| `MAX_BLOB_BYTES`         | no       | Largest sealed vault in bytes (default `131072`)                                    |
-| `BLOB_RETENTION_DAYS`    | no       | Delete vaults unused this many days (default `365`, `0` disables)                   |
-| `CLEANUP_INTERVAL_HOURS` | no       | Hours between cleanup runs (default `24`)                                           |
-| `INBOX_THROTTLE_SECONDS` | no       | Minimum seconds between two inbox runs per vault (default `60`)                     |
-| `DEFAULT_HABITS_SERVER`  | no       | habits-server pre-filled on `/friend` (default `https://uhabits.oliverlorenz.com`)  |
+| Variable                 | Required | Description                                                                            |
+| ------------------------ | -------- | -------------------------------------------------------------------------------------- |
+| `JWT_SECRET`             | yes      | Source of the key that encrypts all tokens (HKDF)                                      |
+| `PUBLIC_BASE_URL`        | yes      | Public origin, e.g. `https://habits-mcp.example.com` (https, or http on localhost)     |
+| `DATA_DIR`               | no       | Directory for the encrypted vault files (default `./data`)                             |
+| `PORT`                   | no       | Listen port (default `3000`)                                                           |
+| `TRUST_PROXY`            | no       | Number of reverse proxies in front (default `0`), for per-client rate limits           |
+| `ALLOWED_SHARE_HOSTS`    | no       | Comma-separated habits-server hosts that may be contacted (empty = any public host)    |
+| `MAX_SHARES_PER_BLOB`    | no       | Most shares per vault (default `50`)                                                   |
+| `MAX_BLOB_BYTES`         | no       | Largest sealed vault in bytes (default `131072`)                                       |
+| `BLOB_RETENTION_DAYS`    | no       | Delete vaults unused this many days (default `365`, `0` disables)                      |
+| `CLEANUP_INTERVAL_HOURS` | no       | Hours between cleanup runs (default `24`)                                              |
+| `INBOX_THROTTLE_SECONDS` | no       | Minimum seconds between two inbox runs per vault (default `60`)                        |
+| `DEFAULT_HABITS_SERVER`  | no       | habits-server pre-filled on `/friend` (default `https://share.habits.improvemess.com`) |
 
 The Docker image sets `DATA_DIR=/data` and declares it a volume; see [Deployment](docs/deployment.md).
 
