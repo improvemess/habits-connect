@@ -20,8 +20,8 @@ export const en = {
   consent: {
     defaultClient: 'An application',
     wants: 'wants to',
-    read: 'read the habits friends share with it',
-    manage: 'manage what is shared with it (accept new habits, remove and delete them)',
+    read: 'read the habits friends share with it, and accept newly shared ones',
+    manage: 'manage what is shared with it (remove and delete habits)',
     and: 'and',
     onlyRead: 'It cannot change your habits.',
     write:

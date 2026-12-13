@@ -1,5 +1,5 @@
 import type { InboxProblemReason, InboxReport, InboxService } from '../../inbox/inbox-service.js';
-import { SCOPE_MANAGE } from '../../oauth/scopes.js';
+import { SCOPE_MANAGE, SCOPE_READ } from '../../oauth/scopes.js';
 import { hasMcpScope } from '../auth-context.js';
 import type { VaultBlob } from '../../shares/share-management.js';
 import { FRIEND_PAGE } from './wording.js';
@@ -49,15 +49,15 @@ export function describeInboxReport(report: InboxReport): string | undefined {
 }
 
 /**
- * Applies waiting grants at the start of a tool call, but only for a token with the
- * `habits-share:manage` scope: redeeming adds to the vault, which a read-only client must not do.
+ * Applies waiting grants at the start of a tool call, for a token with `habits-share:read` or
+ * `habits-share:manage`: a client that only reads sees newly shared habits too.
  * Never throws: a failing inbox must not break the tool the user asked for.
  */
 export async function inboxNotice(
   inbox: InboxService,
   blob: VaultBlob,
 ): Promise<string | undefined> {
-  if (!hasMcpScope(SCOPE_MANAGE)) {
+  if (!hasMcpScope(SCOPE_READ) && !hasMcpScope(SCOPE_MANAGE)) {
     return undefined;
   }
   try {

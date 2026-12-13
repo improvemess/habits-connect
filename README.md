@@ -44,7 +44,7 @@ Every tool has a title and `readOnlyHint` / `destructiveHint` annotations, and t
 instructions that explain the domain and the usual flow.
 There is no tool that adds shares. Open `<PUBLIC_BASE_URL>/friend`, connect the Habits app once
 with a friends link and share habits to this server; the grants are redeemed at the start of the
-next tool call of a client with `habits-share:manage` (see [The MCP server as a friend](docs/mcp-as-friend.md)). Keys and reader tokens
+next tool call that reads or manages shares (see [The MCP server as a friend](docs/mcp-as-friend.md)). Keys and reader tokens
 are never returned or logged.
 
 ### Read tools

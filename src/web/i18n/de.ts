@@ -19,9 +19,8 @@ export const de: Texts = {
   consent: {
     defaultClient: 'Eine Anwendung',
     wants: 'möchte',
-    read: 'die Gewohnheiten lesen, die Freunde mit ihr teilen',
-    manage:
-      'verwalten, was mit ihr geteilt ist (neue Gewohnheiten annehmen, entfernen und löschen)',
+    read: 'die Gewohnheiten lesen, die Freunde mit ihr teilen, und neu geteilte annehmen',
+    manage: 'verwalten, was mit ihr geteilt ist (Gewohnheiten entfernen und löschen)',
     and: 'und',
     onlyRead: 'Deine Gewohnheiten kann sie nicht ändern.',
     write:

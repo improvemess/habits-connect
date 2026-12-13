@@ -162,9 +162,9 @@ share key in the clear.
   90 days. The user's own deletion deregisters first. `BLOB_RETENTION_DAYS` defaults to 365 to
   match.
 - **Lazy inbox processing.** Grants can only be opened while a request carries `blobKey`, so they
-  wait on habits-server until the next tool call of a token with `habits-share:manage`, or until the
+  wait on habits-server until the next tool call of a token with `habits-share:read` or `habits-share:manage`, or until the
   signed-in `/friend` page asks for them while it is visible (throttled per vault, one run at a
-  time); a read-only token never redeems or writes a share. Grants
+  time); a read-only token redeems grants too, which adds to the vault what a confirmed friend sealed to this server. Grants
   that fail verification are skipped, not discarded. The redeem is irreversible, so caps and size
   are checked first and a failed write after the redeem is reported (the sharer shares again).
   Nothing runs without a valid token or web session of the user.
