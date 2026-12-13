@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { OpenAPIV3_1 } from 'openapi-types';
 import { SCOPE_MANAGE, SCOPE_READ, SCOPE_WRITE } from '../oauth/scopes.js';
 import {
+  accountResponse,
   deleteAllBody,
   deleteAllResponse,
   entriesQuery,
@@ -93,6 +94,13 @@ const UNKNOWN = 'unknown_habit';
 const UNREADABLE = 'vault_unreadable, revoked or stale_key';
 
 const OPERATIONS: Record<string, Record<string, Operation>> = {
+  '/me': {
+    get: {
+      summary: 'Which account the token belongs to',
+      scopes: [[SCOPE_READ], [SCOPE_MANAGE], [SCOPE_WRITE]],
+      ok: { 200: json('The account', schema(accountResponse)) },
+    },
+  },
   '/habits': {
     get: {
       summary: 'List the habits friends share with you, with a status summary',

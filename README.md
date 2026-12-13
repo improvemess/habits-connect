@@ -94,6 +94,7 @@ needed).
 
 | Request                                 | Tool                        | Scope              |
 | --------------------------------------- | --------------------------- | ------------------ |
+| `GET /api/v1/me`                        | (none)                      | any                |
 | `GET /api/v1/habits`                    | `habits_share_list`         | `read` or `manage` |
 | `GET /api/v1/habits/{shareId}/entries`  | `habits_share_get_entries`  | `read`             |
 | `POST /api/v1/habits/{shareId}/entries` | `habits_share_set_entry`    | `read` and `write` |
@@ -107,6 +108,8 @@ Scopes are written without their prefix `habits-share:`. Habits are addressed by
 curl -H "Authorization: Bearer $ACCESS_TOKEN" https://habits-connect.example.com/api/v1/habits
 ```
 
+- **Account:** `/me` answers `{"accountId": "..."}`, the same for every token of one connect code, so
+  that a client can tell accounts apart.
 - **Tokens** are those of the [OAuth flow](#oauth-flow) below, the same as for MCP (their resource
   is `<PUBLIC_BASE_URL>/mcp`). There are no API keys.
 - **Errors** are `{"error": "<code>", "message": "<text>"}`; the codes are in the OpenAPI document.

@@ -8,6 +8,10 @@ import { z } from 'zod';
 const entryState = z.enum(['YES', 'NO', 'SKIP', 'UNKNOWN', 'VALUE']);
 const habitKind = z.enum(['YES_NO', 'MEASURABLE', 'DURATION', 'TIME_OF_DAY', 'RECORD_ONLY']);
 
+export const accountResponse = z.object({
+  accountId: z.string().describe('Stable per connect code; not a secret, not reversible'),
+});
+
 /** What the server stores about a share; all a `habits-share:manage` token gets. */
 const storedShare = z.object({
   shareId: z.string(),
