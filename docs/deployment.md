@@ -1,12 +1,12 @@
 # Deployment
 
-This guide runs habits-mcp-server as a Docker container with a persistent volume. The image is
-published as `ghcr.io/improvemess/habits-mcp-server`.
+This guide runs habits-connect as a Docker container with a persistent volume. The image is
+published as `ghcr.io/improvemess/habits-connect`.
 
 ## What you need
 
 - A host with Docker.
-- A public **https** name for the instance (for example `https://habits-mcp.example.com`) and a
+- A public **https** name for the instance (for example `https://habits-connect.example.com`) and a
   reverse proxy that terminates TLS. OAuth clients such as Claude.ai require https; plain http is
   only accepted for `localhost`.
 - A persistent directory or Docker volume for the encrypted vault files.
@@ -23,54 +23,54 @@ published as `ghcr.io/improvemess/habits-mcp-server`.
 ## docker run
 
 ```bash
-docker volume create habits-mcp-data
+docker volume create habits-connect-data
 
-docker run -d --name habits-mcp \
+docker run -d --name habits-connect \
   --restart unless-stopped \
   -p 127.0.0.1:3000:3000 \
-  -v habits-mcp-data:/data \
+  -v habits-connect-data:/data \
   -e JWT_SECRET="$(cat /path/to/jwt-secret)" \
-  -e PUBLIC_BASE_URL=https://habits-mcp.example.com \
+  -e PUBLIC_BASE_URL=https://habits-connect.example.com \
   -e TRUST_PROXY=1 \
-  ghcr.io/improvemess/habits-mcp-server:latest
+  ghcr.io/improvemess/habits-connect:latest
 ```
 
 Check it:
 
 ```bash
-docker inspect -f '{{.State.Health.Status}}' habits-mcp   # healthy
+docker inspect -f '{{.State.Health.Status}}' habits-connect   # healthy
 curl -fsS http://127.0.0.1:3000/health
-docker exec habits-mcp id                                 # uid is not 0
+docker exec habits-connect id                                 # uid is not 0
 ```
 
 If you use a **bind mount** instead of a named volume, the host directory must be writable for the
 container user (uid `100`, gid `101` in the Alpine based image):
 
 ```bash
-mkdir -p /srv/habits-mcp/data
-sudo chown 100:101 /srv/habits-mcp/data
-sudo chmod 700 /srv/habits-mcp/data
-# then: -v /srv/habits-mcp/data:/data
+mkdir -p /srv/habits-connect/data
+sudo chown 100:101 /srv/habits-connect/data
+sudo chmod 700 /srv/habits-connect/data
+# then: -v /srv/habits-connect/data:/data
 ```
 
 ## docker compose
 
 ```yaml
 services:
-  habits-mcp:
-    image: ghcr.io/improvemess/habits-mcp-server:latest
+  habits-connect:
+    image: ghcr.io/improvemess/habits-connect:latest
     restart: unless-stopped
     environment:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
-      PUBLIC_BASE_URL: https://habits-mcp.example.com
+      PUBLIC_BASE_URL: https://habits-connect.example.com
       TRUST_PROXY: '1'
     volumes:
-      - habits-mcp-data:/data
+      - habits-connect-data:/data
     ports:
       - '127.0.0.1:3000:3000'
 
 volumes:
-  habits-mcp-data:
+  habits-connect-data:
 ```
 
 Put `JWT_SECRET=...` into a `.env` file next to the compose file (and keep that file out of
@@ -83,27 +83,27 @@ terminates TLS. Adjust the network, entrypoint and certificate resolver names to
 
 ```yaml
 services:
-  habits-mcp:
-    image: ghcr.io/improvemess/habits-mcp-server:latest
+  habits-connect:
+    image: ghcr.io/improvemess/habits-connect:latest
     restart: unless-stopped
     environment:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
-      PUBLIC_BASE_URL: https://habits-mcp.example.com
+      PUBLIC_BASE_URL: https://habits-connect.example.com
       TRUST_PROXY: '1'
     volumes:
-      - habits-mcp-data:/data
+      - habits-connect-data:/data
     networks:
       - traefik
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik
-      - traefik.http.routers.habits-mcp.rule=Host(`habits-mcp.example.com`)
-      - traefik.http.routers.habits-mcp.entrypoints=websecure
-      - traefik.http.routers.habits-mcp.tls.certresolver=letsencrypt
-      - traefik.http.services.habits-mcp.loadbalancer.server.port=3000
+      - traefik.http.routers.habits-connect.rule=Host(`habits-connect.example.com`)
+      - traefik.http.routers.habits-connect.entrypoints=websecure
+      - traefik.http.routers.habits-connect.tls.certresolver=letsencrypt
+      - traefik.http.services.habits-connect.loadbalancer.server.port=3000
 
 volumes:
-  habits-mcp-data:
+  habits-connect-data:
 
 networks:
   traefik:
@@ -153,8 +153,8 @@ someone who has the files can delete or roll back them.
 - Example for a named volume:
 
   ```bash
-  docker run --rm -v habits-mcp-data:/data:ro -v "$PWD":/backup alpine \
-    tar czf /backup/habits-mcp-data.tgz -C /data .
+  docker run --rm -v habits-connect-data:/data:ro -v "$PWD":/backup alpine \
+    tar czf /backup/habits-connect-data.tgz -C /data .
   ```
 
 - Restoring means putting the files back into `/data` (with the owner `100:101`) and starting
@@ -176,10 +176,10 @@ Rotate if the secret may have leaked, and consider doing it regularly. Tell your
 
 ## Upgrades
 
-1. Pull the new image: `docker pull ghcr.io/improvemess/habits-mcp-server:<version>`.
+1. Pull the new image: `docker pull ghcr.io/improvemess/habits-connect:<version>`.
 2. Recreate the container (`docker compose up -d`, or `docker rm -f` and `docker run` again).
    The volume is reused, so blobs and users stay as they were.
-3. Check `docker inspect -f '{{.State.Health.Status}}' habits-mcp` and the logs.
+3. Check `docker inspect -f '{{.State.Health.Status}}' habits-connect` and the logs.
 
 Pin a version tag instead of `latest` if you want to control when changes arrive. Pending
 OAuth logins (authorization codes live in memory for 5 minutes) are dropped by a restart; users

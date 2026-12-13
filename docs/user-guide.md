@@ -1,8 +1,8 @@
 # User guide
 
-This guide is for people who use an instance of habits-mcp-server that someone else (the
+This guide is for people who use an instance of habits-connect that someone else (the
 _operator_) runs. Ask the operator for the address of the instance; below it is written as
-`<instance>`, for example `https://habits-mcp.example.com`.
+`<instance>`, for example `https://habits-connect.example.com`.
 
 ## What this is
 

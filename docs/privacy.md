@@ -1,6 +1,6 @@
 # Privacy statement
 
-This statement describes what the software habits-mcp-server does with personal data. An
+This statement describes what the software habits-connect does with personal data. An
 instance is run by an _operator_, who is responsible for that instance. This document describes
 the software; the operator may add to it. Ask the operator who they are and how to reach them.
 
