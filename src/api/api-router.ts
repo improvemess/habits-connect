@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js';
 import type { OAuthTokenVerifier } from '@modelcontextprotocol/sdk/server/auth/provider.js';
 import { rateLimit } from 'express-rate-limit';
+import { addAccountRoute } from './account-route.js';
 import { openApiDocument } from './openapi.js';
 import { addReadRoutes } from './read-routes.js';
 import { addRemoveRoutes } from './remove-routes.js';
@@ -49,6 +50,7 @@ export function createApiRouter(options: ApiRouterOptions): Router {
       expectedResource: options.resourceUrl,
     }),
   );
+  addAccountRoute(router);
   addReadRoutes(router, options.deps);
   addWriteRoutes(router, options.deps);
   addRemoveRoutes(router, options.deps.shares);
