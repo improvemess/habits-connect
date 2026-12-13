@@ -62,6 +62,11 @@ Wants to use the instance to attack others, the operator's network, or exhaust r
     global counter would only add state and let one attacker lock everybody else out of
     registering. Abuse is bounded per IP by the `/register` rate limit, per client by at most 5
     redirect URIs, and by the body size limit.
+- **The fixed Home Assistant client.** Anyone can start a flow as `home-assistant`, like anyone can
+  register a client with that name. The code only goes to `my.home-assistant.io`, which forwards it
+  to the instance stored in the victim's browser, not to the one of whoever sent the link, and
+  redeeming it needs the PKCE verifier of the instance that started the flow. A victim without a
+  stored instance is asked for its address there and could be talked into entering another one.
 
 ### Malicious sharer or habits-server
 

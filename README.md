@@ -166,6 +166,9 @@ consent page. A refresh cannot add it, so existing connections have to connect a
 
 Design notes:
 
+- **Home Assistant.** It cannot register itself, so there is one fixed public client:
+  `client_id=home-assistant`, PKCE (S256), no secret, and only the redirect URI
+  `https://my.home-assistant.io/redirect/oauth`.
 - **Stateless clients.** The `client_id` is an encrypted token carrying the registered redirect URIs
   and name, so there is no client table. Redirect URIs must be `https` or `http` on a loopback host,
   at most 5 per client. All clients are public (PKCE, no secret).

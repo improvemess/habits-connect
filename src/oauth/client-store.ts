@@ -34,6 +34,13 @@ function isAllowedRedirectUri(value: string): boolean {
   );
 }
 
+/**
+ * The one client known without registration: Home Assistant cannot register itself. The redirect
+ * goes to My Home Assistant, which forwards to the instance stored in the user's browser.
+ */
+export const HOME_ASSISTANT_CLIENT_ID = 'home-assistant';
+export const HOME_ASSISTANT_REDIRECT_URI = 'https://my.home-assistant.io/redirect/oauth';
+
 function toClient(
   clientId: string,
   redirectUris: string[],
@@ -56,6 +63,9 @@ function toClient(
  */
 export class StatelessClientStore implements OAuthRegisteredClientsStore {
   public async getClient(clientId: string): Promise<OAuthClientInformationFull | undefined> {
+    if (clientId === HOME_ASSISTANT_CLIENT_ID) {
+      return toClient(clientId, [HOME_ASSISTANT_REDIRECT_URI], 'Home Assistant');
+    }
     try {
       const claims = clientClaimsSchema.parse(await openToken('client', clientId));
       return toClient(clientId, claims.redirect_uris, claims.client_name);
