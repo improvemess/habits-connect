@@ -1,0 +1,58 @@
+import { z } from 'zod';
+
+/**
+ * What the HTTP API accepts and answers. Responses are parsed with these schemas, so that a field
+ * not named here (a key or token of a share, say) can never leave the server.
+ */
+
+const entryState = z.enum(['YES', 'NO', 'SKIP', 'UNKNOWN', 'VALUE']);
+const habitKind = z.enum(['YES_NO', 'MEASURABLE', 'DURATION', 'TIME_OF_DAY', 'RECORD_ONLY']);
+
+/** What the server stores about a share; all a `habits-share:manage` token gets. */
+const storedShare = z.object({
+  shareId: z.string(),
+  label: z.string(),
+  sharedBy: z.string().optional(),
+  serverHost: z.string().optional(),
+  addedAt: z.string().optional(),
+});
+
+/** With `habits-share:read`, plus what is read from the habits-server during the request. */
+const listedHabit = storedShare.extend({
+  status: z
+    .enum(['active', 'inactive', 'ended', 'error', 'revoked', 'stale-key'])
+    .optional()
+    .describe('revoked: no longer shared with you; stale-key: has to be shared again'),
+  writable: z.boolean().optional().describe('The friend allows recording entries'),
+  name: z.string().optional(),
+  kind: habitKind.optional(),
+  unit: z.string().optional(),
+  currentStatus: z.union([entryState, z.literal('NONE')]).optional(),
+  lastCheckInDate: z.string().optional(),
+  currentStreakDays: z.number().optional(),
+  completionRateLast30Days: z.number().optional(),
+});
+
+export const habitListResponse = z.object({ habits: z.array(listedHabit) });
+
+export const entriesQuery = z.object({
+  from: z.string().max(10).optional().describe('First day, YYYY-MM-DD (inclusive)'),
+  to: z.string().max(10).optional().describe('Last day, YYYY-MM-DD (inclusive)'),
+});
+
+export const entriesResponse = z.object({
+  habit: listedHabit.extend({
+    revision: z.number(),
+    type: z.union([z.string(), z.number()]).optional(),
+    target: z.number().optional(),
+    targetType: z.string().optional(),
+    targetUpper: z.number().optional(),
+    frequencyNumerator: z.number().optional(),
+    frequencyDenominator: z.number().optional(),
+  }),
+  entries: z.array(z.object({ date: z.string(), state: entryState, value: z.number().optional() })),
+  pendingDates: z
+    .array(z.string())
+    .optional()
+    .describe("Days with a sent entry the owner's phone has not answered yet"),
+});

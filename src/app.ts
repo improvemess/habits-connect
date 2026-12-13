@@ -10,6 +10,7 @@ import {
   mcpAuthRouter,
   getOAuthProtectedResourceMetadataUrl,
 } from '@modelcontextprotocol/sdk/server/auth/router.js';
+import { createApiRouter } from './api/api-router.js';
 import { config } from './config.js';
 import { createMcpRouter } from './mcp/mcp-router.js';
 import { registerTools as defaultRegisterTools, type RegisterTools } from './mcp/tools/index.js';
@@ -42,10 +43,9 @@ export interface AppOptions {
 
 // Never log query strings (OAuth state and PKCE values), the Referer header or share ids in paths.
 morgan.token('path', (req) =>
-  ((req as Request).originalUrl.split('?')[0] ?? '').replace(
-    /^(\/shares\/api\/shares\/).+$/,
-    '$1:shareId',
-  ),
+  ((req as Request).originalUrl.split('?')[0] ?? '')
+    .replace(/^(\/shares\/api\/shares\/).+$/, '$1:shareId')
+    .replace(/^(\/api\/v1\/habits\/)[^/]+/i, '$1:shareId'),
 );
 const ACCESS_LOG_FORMAT =
   ':remote-addr - :remote-user [:date[clf]] ":method :path HTTP/:http-version" :status :res[content-length] ":user-agent"';
@@ -126,6 +126,18 @@ export function createApp(options: AppOptions = {}): express.Application {
     }),
   );
 
+  const resourceMetadataUrl = getOAuthProtectedResourceMetadataUrl(resourceUrl);
+  const writes = WriteClientService.createInstance(syncService);
+  app.use(
+    '/api/v1',
+    createApiRouter({
+      deps: { vaultStore, identities, writes, habitOverview, inbox, limits },
+      verifier: provider,
+      resourceUrl,
+      resourceMetadataUrl,
+    }),
+  );
+
   app.use(
     '/mcp',
     express.json({ limit: '1mb' }),
@@ -136,13 +148,13 @@ export function createApp(options: AppOptions = {}): express.Application {
         habitOverview,
         inbox,
         identities,
-        writes: WriteClientService.createInstance(syncService),
+        writes,
         limits,
       },
       registerTools: options.registerTools ?? defaultRegisterTools,
       verifier: provider,
       resourceUrl,
-      resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(resourceUrl),
+      resourceMetadataUrl,
     }),
   );
 
