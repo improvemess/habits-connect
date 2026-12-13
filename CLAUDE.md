@@ -52,6 +52,12 @@ domain.
   count new data against the size budget in `src/vault/seal.ts`.
 - Redeeming a grant is the irreversible step: decrypt the blob first, then redeem, then write.
 
+### Domain and transports
+
+What a user can do with shared habits lives in `src/habits/` (`read.ts`, `submit.ts`, typed
+results, no texts) and `src/shares/`; `src/mcp/` only turns it into tool answers. Put new logic
+there, not into a tool handler.
+
 ### Outbound requests (SSRF guard)
 
 All requests to habits-servers must go through `createSafeFetch` from `src/security/` (pass it
