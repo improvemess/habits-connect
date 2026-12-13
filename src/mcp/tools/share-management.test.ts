@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../../app.js';
+import { createHabitOverview } from '../../habits/overview.js';
 import { bearer, newVaultIdentity } from '../../__tests__/auth.js';
 import { SCOPE_MANAGE, SCOPE_READ } from '../../oauth/scopes.js';
 import { MemoryVaultStore } from '../../vault/memory-vault-store.js';
@@ -11,7 +12,9 @@ const SECRET_KEY = 'SECRETKEYSECRETKEYSECRETKEY';
 
 function setup(): { app: ReturnType<typeof createApp>; store: MemoryVaultStore } {
   const store = new MemoryVaultStore();
-  return { app: createApp({ vaultStore: store }), store };
+  // No test here may reach the network: listing reads every share from its habits-server.
+  const habitOverview = createHabitOverview(() => Promise.reject(new Error('offline')));
+  return { app: createApp({ vaultStore: store, habitOverview }), store };
 }
 
 async function call(
