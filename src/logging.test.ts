@@ -130,6 +130,18 @@ describe('logging hygiene', () => {
     await request(app).get(`${api}/${SHARE_ID}/entries?from=${STATE}`).set('Authorization', auth);
     await request(app).get(`${api}/${BODY_SECRET}/entries`).set('Authorization', auth);
     await request(app).get(api).set('Authorization', `Bearer ${BODY_SECRET}`);
+    for (const bearerHeader of [auth, await bearer(blob, [SCOPE_READ, SCOPE_WRITE])]) {
+      await request(app)
+        .post(`${api}/${SHARE_ID}/entries`)
+        .set('Authorization', bearerHeader)
+        .send({ date: '2026-01-01', done: true, requestId: BODY_SECRET });
+      await request(app).get(`${api}/${SHARE_ID}/writes`).set('Authorization', bearerHeader);
+    }
+    await request(app)
+      .post(`${api}/${SHARE_ID}/entries`)
+      .set('Authorization', auth)
+      .set('Content-Type', 'application/json')
+      .send(`{"date": "${BODY_SECRET}", broken`);
     await call('habits_share_remove', { share: SHARE_ID });
     await call('habits_share_delete_all', { confirm: true });
     await call('habits_share_delete_all', { confirm: BODY_SECRET });

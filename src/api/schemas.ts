@@ -56,3 +56,64 @@ export const entriesResponse = z.object({
     .optional()
     .describe("Days with a sent entry the owner's phone has not answered yet"),
 });
+
+export const entryBody = z.strictObject({
+  date: z.iso.date().describe("Day of the entry in the owner's calendar, YYYY-MM-DD"),
+  done: z.boolean().optional().describe('Yes/no habits: done or not'),
+  amount: z.number().min(0).max(1_000_000).optional().describe('Value in the habit unit'),
+  durationMinutes: z.number().min(0).max(1_000_000).optional().describe('Duration'),
+  timeOfDay: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .optional()
+    .describe('HH:MM. The value of a time-of-day habit, else when the habit was done'),
+  mode: z
+    .enum(['set', 'add'])
+    .default('set')
+    .describe('"set" replaces the day, "add" adds the amount to it'),
+  requestId: z
+    .uuidv4()
+    .toLowerCase()
+    .optional()
+    .describe('Only to retry: the requestId of the earlier answer'),
+});
+
+const writeStatus = z.enum([
+  'pending',
+  'applied',
+  'rejected',
+  'conflict',
+  'superseded',
+  'expired',
+  'undone',
+]);
+
+export const submitResponse = z.object({
+  requestId: z.string(),
+  status: writeStatus.describe("pending: not recorded yet, the owner's phone decides"),
+  reason: z.string().optional(),
+});
+
+export const writesResponse = z.object({
+  writes: z.array(
+    z.object({
+      requestId: z.string(),
+      status: writeStatus,
+      waiting: z.boolean().describe('Pending and not expired: it may still be applied'),
+      unverifiedAnswer: z.boolean(),
+      reason: z.string().optional(),
+      appliedValue: z.number().optional(),
+      sentAt: z.string().optional(),
+      answeredAt: z.string().optional(),
+      request: z
+        .object({
+          date: z.string(),
+          op: z.enum(['set', 'add']),
+          state: z.enum(['YES', 'NO', 'UNKNOWN', 'VALUE']),
+          value: z.number().optional(),
+          timeOfDay: z.number().optional().describe('Minutes since midnight'),
+        })
+        .optional(),
+    }),
+  ),
+});

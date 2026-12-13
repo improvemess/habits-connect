@@ -1,85 +1,31 @@
+import request from 'supertest';
 import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import request from 'supertest';
 import {
   FriendApiError,
   ShareAccessError,
-  ShareIdentityService,
   UnsupportedServerError,
   WriteRequestService,
   WriteSubmitError,
-  type HabitOverviewService,
-  type ShareSyncService,
   type WriteAckStatus,
 } from '@improvemess/lib-habits-share';
-import { createApp } from '../../app.js';
-import { bearer, newVaultIdentity } from '../../__tests__/auth.js';
 import { SCOPE_MANAGE, SCOPE_READ, SCOPE_WRITE } from '../../oauth/scopes.js';
-import { MemoryVaultStore } from '../../vault/memory-vault-store.js';
-import type { ShareEntry } from '../../vault/share-entry.js';
-import { openShares } from '../../vault/seal.js';
-import { updateVault } from '../../vault/update-shares.js';
+import {
+  SERVER,
+  TODAY,
+  share,
+  stored,
+  type Habit,
+  type Setup,
+  own,
+  owner,
+  lib,
+  b64,
+  SHARE_KEY,
+  writeApp,
+} from '../../__tests__/writes.js';
 
 type ToolResult = { content: { text: string }[]; isError?: boolean };
-
-const SERVER = 'https://93.184.216.34';
-const lib = ShareIdentityService.createInstance();
-const own = lib.generateIdentity();
-const owner = lib.generateIdentity();
-const b64 = (key: Buffer): string => key.toString('base64url');
-const ownerRoot = {
-  x25519PublicKey: b64(owner.x25519.publicKey),
-  ed25519PublicKey: b64(owner.ed25519.publicKey),
-};
-const SHARE_KEY = b64(Buffer.alloc(32, 7));
-const TODAY = '2026-12-12';
-
-const share: ShareEntry = {
-  shareId: 'a',
-  serverBaseUrl: SERVER,
-  readerToken: 'reader-token-SECRET',
-  key: SHARE_KEY,
-  addedAt: '2026-01-01T00:00:00.000Z',
-  source: 'grant',
-  friendId: 'fr-1',
-  revision: 2,
-};
-
-/** The stored request as habits-server lists it, still unanswered. */
-function stored(body: object): object {
-  return { writeRequestId: 'w-1', createdAt: `${TODAY}T10:00:00.000Z`, ack: null, ...body };
-}
-
-function fakeSync(over: Record<string, unknown> = {}): Record<string, ReturnType<typeof vi.fn>> {
-  return {
-    signInOrFail: vi
-      .fn()
-      .mockResolvedValue({ sessionToken: 'it_x', expiresAt: '2099-01-01T00:00:00Z' }),
-    getServerFeaturesOrFail: vi.fn().mockResolvedValue(['writes-v1']),
-    getFriendshipOrFail: vi.fn().mockResolvedValue({
-      peer: {
-        devices: [{ identityId: 'o-1', ...ownerRoot, endorsements: [], state: 'active' }],
-      },
-    }),
-    submitWriteRequestOrFail: vi.fn((_server, _token, shareId: string, body: object) =>
-      Promise.resolve(stored({ shareId, ...body })),
-    ),
-    ...(over as Record<string, ReturnType<typeof vi.fn>>),
-  };
-}
-
-interface Habit {
-  kind?: string;
-  permissions?: string[] | undefined;
-}
-
-interface Setup {
-  habit?: Habit;
-  sync?: Record<string, unknown>;
-  entry?: ShareEntry;
-  scopes?: string[];
-  getEntries?: () => Promise<unknown>;
-}
 
 async function setup(options: Setup = {}): Promise<{
   sync: Record<string, ReturnType<typeof vi.fn>>;
@@ -89,62 +35,10 @@ async function setup(options: Setup = {}): Promise<{
     name?: string,
   ) => Promise<{ raw: string; result: ToolResult; text: string }>;
 }> {
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${TODAY}T12:00:00Z`) });
-  const habit: Habit = { kind: 'YES_NO', permissions: ['read', 'write'], ...options.habit };
-  const overview = {
-    listShares: vi.fn().mockResolvedValue([{ shareId: 'a', label: 'a', name: 'Running' }]),
-    getEntries: vi.fn(
-      options.getEntries ??
-        (() =>
-          Promise.resolve({
-            shareId: 'a',
-            entries: [],
-            permissions: habit.permissions,
-            metadata: { name: 'Running', kind: habit.kind, historyStart: '2026-12-01' },
-          })),
-    ),
-  } as unknown as HabitOverviewService;
-  const sync = fakeSync(options.sync);
-  const store = new MemoryVaultStore();
-  const vault = newVaultIdentity();
-  await updateVault(store, vault.blobId, vault.blobKey, (doc) => ({
-    ...doc,
-    identities: [
-      {
-        serverBaseUrl: SERVER,
-        identityId: 'me-1',
-        fingerprint: lib.fingerprintOf(own),
-        x25519PublicKey: b64(own.x25519.publicKey),
-        ed25519PublicKey: b64(own.ed25519.publicKey),
-        x25519PrivateKey: b64(own.x25519.privateKey),
-        ed25519PrivateKey: b64(own.ed25519.privateKey),
-        createdAt: '2026-01-01T00:00:00.000Z',
-      },
-    ],
-    friends: [
-      {
-        friendId: 'fr-1',
-        serverBaseUrl: SERVER,
-        fingerprint: lib.fingerprintOf(owner),
-        ...ownerRoot,
-        addedAt: '2026-01-01T00:00:00.000Z',
-        label: 'Anna',
-      },
-    ],
-    shares: [options.entry ?? share],
-  }));
-  const app = createApp({
-    vaultStore: store,
-    habitOverview: overview,
-    syncService: sync as unknown as ShareSyncService,
-  });
-  const auth = await bearer(vault, options.scopes ?? [SCOPE_READ, SCOPE_WRITE]);
+  const { app, auth, sync, savedUndone } = await writeApp(options);
   return {
     sync,
-    savedUndone: async () => {
-      const sealed = await store.get(vault.blobId);
-      return openShares(sealed as Uint8Array, vault.blobKey, vault.blobId)[0]?.undoneRequestIds;
-    },
+    savedUndone,
     call: async (args = { done: true }, name = 'habits_share_set_entry') => {
       const res = await request(app)
         .post('/mcp')
