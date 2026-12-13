@@ -20,8 +20,8 @@ export const en = {
   consent: {
     defaultClient: 'An application',
     wants: 'wants to',
-    read: 'read the habits friends share with it',
-    manage: 'manage what is shared with it (accept new habits, remove and delete them)',
+    read: 'read the habits friends share with it, and accept newly shared ones',
+    manage: 'manage what is shared with it (remove and delete habits)',
     and: 'and',
     onlyRead: 'It cannot change your habits.',
     write:
@@ -117,6 +117,10 @@ export const en = {
     identities: 'This assistant',
     noIdentities: 'Not registered on a server yet.',
     signOut: 'Sign out',
+    signOutAll: 'Sign out all clients',
+    signOutAllHint:
+      'Ends the access of every assistant and program that uses your password. Each has to sign in again.',
+    signedOutAll: 'All clients are signed out.',
     stay: 'Stay signed in',
     deleteTitle: 'Delete all my data',
     deleteWarning: 'Warning: this cannot be undone.',
@@ -177,7 +181,6 @@ export const en = {
     unreadableHabit: 'Habit that cannot be read',
     noHabits: 'No habits shared yet.',
     otherHabits: 'Other habits',
-    inviteHabits: 'From an old invite link',
     revoked: 'No longer shared',
     staleKey: 'Needs to be shared again',
     cannotRead: 'Cannot be read right now',

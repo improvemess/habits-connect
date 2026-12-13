@@ -24,6 +24,8 @@ const claimsSchema = z.object({
   csrf: z.string().min(16),
   /** When the password was entered (seconds); renewing keeps it. */
   since: z.number().int(),
+  /** The same in ms, to compare with a sign-out of all clients. */
+  at: z.number().optional(),
   exp: z.number().int(),
 });
 
@@ -32,6 +34,7 @@ export interface WebSession {
   /** Must be echoed in the `X-CSRF-Token` header of every state-changing request. */
   csrf: string;
   since: number;
+  issuedAt: number;
   expiresAt: number;
 }
 
@@ -66,14 +69,20 @@ function readCookie(header: string | undefined, cookie: string): string | undefi
 
 async function writeSession(
   res: Response,
-  session: Pick<WebSession, 'blob' | 'csrf' | 'since'>,
+  session: Pick<WebSession, 'blob' | 'csrf' | 'since' | 'issuedAt'>,
   secure: boolean,
 ): Promise<SessionLifetime> {
-  const { blob, csrf, since } = session;
+  const { blob, csrf, since, issuedAt } = session;
   const ttl = Math.min(SESSION_TTL_SECONDS, since + SESSION_MAX_SECONDS - now());
   const token = await sealToken(
     'session',
-    { blobId: blob.blobId, blobKey: Buffer.from(blob.blobKey).toString('base64url'), csrf, since },
+    {
+      blobId: blob.blobId,
+      blobKey: Buffer.from(blob.blobKey).toString('base64url'),
+      csrf,
+      since,
+      at: issuedAt,
+    },
     ttl,
   );
   const { name, path } = sessionCookie(secure);
@@ -97,7 +106,10 @@ export async function startSession(
   secure: boolean,
 ): Promise<SessionLifetime & { csrf: string }> {
   const csrf = randomBytes(24).toString('base64url');
-  return { csrf, ...(await writeSession(res, { blob, csrf, since: now() }, secure)) };
+  return {
+    csrf,
+    ...(await writeSession(res, { blob, csrf, since: now(), issuedAt: Date.now() }, secure)),
+  };
 }
 
 /** Renews a valid session, up to its maximum age. The CSRF nonce stays, for other open tabs. */
@@ -129,6 +141,7 @@ export async function readSession(req: Request, secure: boolean): Promise<WebSes
       },
       csrf: claims.csrf,
       since: claims.since,
+      issuedAt: claims.at ?? 0,
       expiresAt: claims.exp,
     };
   } catch {

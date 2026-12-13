@@ -34,23 +34,35 @@ domain.
 - **Never log** share keys, connect codes or tokens, and never put them in error messages.
 - Shares are added **only** by grants from friends (`InboxService`). There are no invite links;
   do not add a tool, page or endpoint that redeems them. Entries with `source: 'invite'` from
-  earlier versions must stay readable and removable.
+  earlier versions are dropped when a vault is read; v1 vaults are not readable anymore.
 - Limits and retention come from `config.ts` env vars (`MAX_SHARES_PER_BLOB`, `MAX_BLOB_BYTES`,
   `BLOB_RETENTION_DAYS`, `CLEANUP_INTERVAL_HOURS`); `createApp()` takes `limits` for tests. Every
   cap must be checked **before** a grant is redeemed. Anything that reads or writes a vault must
   `touch` it (retention cleanup in `src/vault/cleanup.ts`, started from `index.ts`, not from
   `createApp`).
-- Users can delete their vault (`delete_all_shares` tool, `DELETE /shares/api/blob`). OAuth clients
+- Users can delete their vault (`habits_share_delete_all` tool, `DELETE /shares/api/blob`). OAuth clients
   are deliberately not capped (stateless registration); see `docs/threat-model.md`.
 - `src/logging.test.ts` drives every route and tool with sentinel secrets; when you add a route or
   tool, add it there. The final error handler in `app.ts` must never echo or log error messages.
 - The vault is a versioned document `{ version: 2, identities, friends, shares }`
   (`src/vault/vault-document.ts`); with emoji verification records it is version 3 with
-  `verifications`, otherwise still written as 2 so that earlier releases can read it. v1
-  (`{ shares }`, envelope byte 1) is read too; unknown versions fail closed. Use `updateVault` to
+  `verifications`, otherwise still written as 2 so that earlier releases can read it. Unknown
+  versions fail closed. Use `updateVault` to
   change identities/friends and `updateShares` to change only shares. Keep new fields optional and
   count new data against the size budget in `src/vault/seal.ts`.
 - Redeeming a grant is the irreversible step: decrypt the blob first, then redeem, then write.
+
+### Domain and transports
+
+What a user can do with shared habits lives in `src/habits/` (`read.ts`, `submit.ts`, typed
+results, no texts) and `src/shares/`; `src/mcp/` only turns it into tool answers. Put new logic
+there, not into a tool handler.
+
+### HTTP API
+
+`src/api/` (below `/api/v1`) does what the MCP tools do; a new capability gets both. Schemas in
+`schemas.ts` validate requests and filter responses; document every route in `openapi.ts`
+(`openapi.test.ts` checks that routes and document match).
 
 ### Outbound requests (SSRF guard)
 
@@ -79,9 +91,8 @@ empty = any public host) is parsed into `config.allowedShareHosts`. See
 - Share management lives in [src/shares/share-management.ts](src/shares/share-management.ts)
   (`ShareManagementService`: `removeShare`, `listShares`, `deleteAll`, typed errors), independent
   of transport; the MCP tools are in
-  [src/mcp/tools/share-management.ts](src/mcp/tools/share-management.ts) (`remove_share` and
-  `delete_all_shares` need `habits-share:manage`). `habits_share_list` is the only list tool; renamed or
-  merged tools keep their old name in [aliases.ts](src/mcp/tools/aliases.ts). Tool texts use the
+  [src/mcp/tools/share-management.ts](src/mcp/tools/share-management.ts) (`habits_share_remove` and
+  `habits_share_delete_all` need `habits-share:manage`). `habits_share_list` is the only list tool; Tool texts use the
   words of the design's `WORDS.md` (no "grant" or "stale key"); shared ones are in
   [wording.ts](src/mcp/tools/wording.ts).
 - [habits-share-write.ts](src/mcp/tools/habits-share-write.ts) (`habits_share_set_entry`, scopes
@@ -111,8 +122,8 @@ empty = any public host) is parsed into `config.allowedShareHosts`. See
   issue friends links and confirm requests. This server is always the issuer of the emoji
   verification (habits-server `docs/link-less-sharing.md` 3.8): the record is stored before the link
   gets `sas=1`, and locked (`src/friends/verification-store.ts`) before anything is revealed;
-  `InboxService` (`src/inbox/`) applies grants at the start of read tools (throttled, only with
-  `habits-share:manage`).
+  `InboxService` (`src/inbox/`) applies grants at the start of read tools (throttled, with
+  `habits-share:read` or `habits-share:manage`).
   See `docs/mcp-as-friend.md`.
 - Tests get a bearer for any vault identity with `bearer(identity?, scopes?)` from
   `src/__tests__/auth.ts`, or run the whole flow with `completeFlow(app)` from

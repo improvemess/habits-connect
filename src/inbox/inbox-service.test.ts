@@ -17,7 +17,7 @@ import { openVault } from '../vault/seal.js';
 import type { ShareEntry } from '../vault/share-entry.js';
 import { updateVault } from '../vault/update-shares.js';
 import { InboxService } from './inbox-service.js';
-import { SCOPE_MANAGE, SCOPE_READ } from '../oauth/scopes.js';
+import { SCOPE_READ } from '../oauth/scopes.js';
 
 const SERVER = 'https://habits.example.com';
 const SERVER_2 = 'https://other.example.org';
@@ -401,7 +401,7 @@ describe('InboxService', () => {
           readerToken: 't',
           key: 'k',
           addedAt: 'x',
-          source: 'invite',
+          source: 'grant',
         },
       ],
     }));
@@ -576,17 +576,9 @@ describe('inbox in the tools', () => {
     ]);
   });
 
-  it('redeems nothing for a token with the read scope only', async () => {
+  it('redeems grants for a token with the read scope only', async () => {
     const { app, blob, fns } = await waitingGrant();
-    const readOnly = await bearer(blob, [SCOPE_READ]);
-    await callTool(app, readOnly, 'list_shares');
-    await callTool(app, readOnly, 'habits_share_list');
-    await callTool(app, readOnly, 'habits_share_get_entries', { habit: 'sh-1' });
-    expect(fns['listInboxOrFail']).not.toHaveBeenCalled();
-    expect(fns['redeemGrantOrFail']).not.toHaveBeenCalled();
-
-    // The grant is still there for a client that may manage shares.
-    const text = await callTool(app, await bearer(blob, [SCOPE_MANAGE]), 'list_shares');
+    const text = await callTool(app, await bearer(blob, [SCOPE_READ]), 'habits_share_list');
     expect(text).toContain('A friend shared a new habit with you');
     expect(fns['redeemGrantOrFail']).toHaveBeenCalledTimes(1);
   });

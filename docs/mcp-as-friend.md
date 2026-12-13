@@ -64,7 +64,7 @@ MCP side's requirement list, not the final format.
 2. The Habits app opens the link and, after confirmation, sends a friend request. The page shows it
    with seven emojis (see below), the app shows them too, and the user answers on both.
 3. The user shares a habit in the app and picks the friend. The app uploads a sealed grant.
-4. On the next request of that user (a tool call of a client with `habits-share:manage`), this server fetches the inbox, unseals the
+4. On the next request of that user (a tool call of a client with `habits-share:read` or `habits-share:manage`), this server fetches the inbox, unseals the
    grant with the identity key from the user's vault, redeems it for a per-friend reader token and
    stores the new share. The tools report what was added.
 
@@ -126,7 +126,7 @@ stays readable by earlier releases. Friend entries carry `verified` and the indi
 - `identities`: per habits-server an X25519 key pair (private key included), the registered key id
   and the server URL.
 - `friends`: pinned peers where this server is the receiving side, if needed.
-- `shares`: as today, plus a `source` (`grant`, or `invite` for entries from the removed invite links) and a `keyId`/revision for rotation.
+- `shares`: as today, plus a `source` (`grant`) and a `keyId`/revision for rotation.
 - The private key lives only inside the vault, which is sealed with `blobKey`. `blobKey` exists
   only inside the user's OAuth tokens, so the operator cannot unseal grants offline.
 - Migration: v1 documents are read as `{ version: 2, identities: [], friends: [], shares }` and
@@ -150,8 +150,8 @@ The inbox can only be processed while a request carries the user's `blobKey`. Th
   long enough for typical gaps between uses, or the user shares again.
 
 Implemented in `src/inbox/inbox-service.ts` (`InboxService`), called at the start of
-`habits_share_list` and `habits_share_get_entries`, only if the token has the
-`habits-share:manage` scope:
+`habits_share_list` and `habits_share_get_entries`, if the token has the
+`habits-share:read` or `habits-share:manage` scope:
 
 - Throttled to one run per vault per `INBOX_THROTTLE_SECONDS` (default 60); concurrent calls for a
   vault wait for the running one, so a grant is never redeemed twice. Per grant: the friend must be
@@ -162,9 +162,9 @@ Implemented in `src/inbox/inbox-service.ts` (`InboxService`), called at the star
 - Broken, unverifiable, unknown or duplicate grants and unreachable servers are skipped and
   summarised per host in the tool output (host and label only, never keys or tokens). They are
   not discarded on habits-server.
-- Decision: redeeming writes to the vault, so it needs `habits-share:manage`. A read-only token
-  redeems nothing; its calls show the shares already stored, and the grants wait on habits-server
-  until a client with `habits-share:manage` makes a call.
+- Decision: redeeming writes to the vault, and a read-only token does it too. Otherwise a client
+  that only reads would not see a newly shared habit until another client had fetched it. The
+  grant was sealed to this server by a confirmed friend, so no client chooses what is added.
 
 ## Revocation and key rotation
 
@@ -194,25 +194,25 @@ same as for a human friend; the client side is `WriteClientService` of
 
 ## Implications
 
-| Topic                             | Implication                                                                                                                                                                                           |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| End-to-end encryption             | Unchanged. habits-server stays blind; the grant is sealed to the identity's public key.                                                                                                               |
-| Operator trust                    | Unchanged: the operator can read habits while a request is processed. At rest, the identity key is protected by `blobKey`.                                                                            |
-| Metadata                          | habits-server learns who is friends with whom and who received which share. Documented in the privacy statement.                                                                                      |
-| Key swap at first contact         | A malicious habits-server could present a wrong public key. Mitigations: fingerprint in the link, pinning in the app, comparing emojis or safety number.                                              |
-| Lost connect code                 | The identity key is lost with the vault. Friendships and pending grants on habits-server are orphaned and expire there; the user connects again with a new link. Shares must be shared again.         |
-| Retention cleanup                 | Deleting an unused vault also deletes the identity. The cleanup has no `blobKey` and cannot deregister the key; habits-server must expire unused device keys on its own.                              |
-| Data deletion by the user         | The user can deregister the key and remove friendships first (they hold `blobKey`), then delete the vault. `delete_all_shares` and the web page do this (best effort, partial failures are reported). |
-| Several clients, one connect code | One vault means one identity. All clients see the same shares and friends.                                                                                                                            |
-| Secret rotation                   | Rotating `JWT_SECRET` only invalidates tokens. The connect code derives the vault key, so identity and friendships survive.                                                                           |
-| Other habits-servers              | Every habits-server a sharer uses needs its own registered identity. The SSRF guard and limits apply to every call.                                                                                   |
-| Writing                           | A friend's permission lets this server, so also its operator, submit entries. See the [threat model](threat-model.md).                                                                                |
-| Abuse                             | Friend codes are single-use and expiring, and the user confirms friend requests in the app. Rate limits apply on this side too.                                                                       |
+| Topic                             | Implication                                                                                                                                                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| End-to-end encryption             | Unchanged. habits-server stays blind; the grant is sealed to the identity's public key.                                                                                                                     |
+| Operator trust                    | Unchanged: the operator can read habits while a request is processed. At rest, the identity key is protected by `blobKey`.                                                                                  |
+| Metadata                          | habits-server learns who is friends with whom and who received which share. Documented in the privacy statement.                                                                                            |
+| Key swap at first contact         | A malicious habits-server could present a wrong public key. Mitigations: fingerprint in the link, pinning in the app, comparing emojis or safety number.                                                    |
+| Lost connect code                 | The identity key is lost with the vault. Friendships and pending grants on habits-server are orphaned and expire there; the user connects again with a new link. Shares must be shared again.               |
+| Retention cleanup                 | Deleting an unused vault also deletes the identity. The cleanup has no `blobKey` and cannot deregister the key; habits-server must expire unused device keys on its own.                                    |
+| Data deletion by the user         | The user can deregister the key and remove friendships first (they hold `blobKey`), then delete the vault. `habits_share_delete_all` and the web page do this (best effort, partial failures are reported). |
+| Several clients, one connect code | One vault means one identity. All clients see the same shares and friends.                                                                                                                                  |
+| Secret rotation                   | Rotating `JWT_SECRET` only invalidates tokens. The connect code derives the vault key, so identity and friendships survive.                                                                                 |
+| Other habits-servers              | Every habits-server a sharer uses needs its own registered identity. The SSRF guard and limits apply to every call.                                                                                         |
+| Writing                           | A friend's permission lets this server, so also its operator, submit entries. See the [threat model](threat-model.md).                                                                                      |
+| Abuse                             | Friend codes are single-use and expiring, and the user confirms friend requests in the app. Rate limits apply on this side too.                                                                             |
 
 ## Invite links
 
 Removed: `add_share`, the web page `/shares/add` and the endpoint behind it no longer exist. Vault
-entries with `source: 'invite'` are still read and can be removed. The deep link of the Habits app,
+entries with `source: 'invite'` are dropped when the vault is read. The deep link of the Habits app,
 `<instance>/shares/add#<invite-url>`
 ([habits#320](https://github.com/improvemess/habits/issues/320)), answers 404; the app has to open
 the friends link instead.

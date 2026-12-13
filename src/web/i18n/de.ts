@@ -19,9 +19,8 @@ export const de: Texts = {
   consent: {
     defaultClient: 'Eine Anwendung',
     wants: 'möchte',
-    read: 'die Gewohnheiten lesen, die Freunde mit ihr teilen',
-    manage:
-      'verwalten, was mit ihr geteilt ist (neue Gewohnheiten annehmen, entfernen und löschen)',
+    read: 'die Gewohnheiten lesen, die Freunde mit ihr teilen, und neu geteilte annehmen',
+    manage: 'verwalten, was mit ihr geteilt ist (Gewohnheiten entfernen und löschen)',
     and: 'und',
     onlyRead: 'Deine Gewohnheiten kann sie nicht ändern.',
     write:
@@ -118,6 +117,10 @@ export const de: Texts = {
     identities: 'Dieser Assistent',
     noIdentities: 'Noch auf keinem Server registriert.',
     signOut: 'Abmelden',
+    signOutAll: 'Alle Clients abmelden',
+    signOutAllHint:
+      'Beendet den Zugriff aller Assistenten und Programme, die dein Passwort nutzen. Jeder muss sich neu anmelden.',
+    signedOutAll: 'Alle Clients sind abgemeldet.',
     stay: 'Angemeldet bleiben',
     deleteTitle: 'Alle meine Daten löschen',
     deleteWarning: 'Achtung: Das kann nicht rückgängig gemacht werden.',
@@ -179,7 +182,6 @@ export const de: Texts = {
     unreadableHabit: 'Gewohnheit, die nicht gelesen werden kann',
     noHabits: 'Noch keine Gewohnheit geteilt.',
     otherHabits: 'Weitere Gewohnheiten',
-    inviteHabits: 'Aus einem alten Einladungslink',
     revoked: 'Nicht mehr geteilt',
     staleKey: 'Muss erneut geteilt werden',
     cannotRead: 'Gerade nicht lesbar',

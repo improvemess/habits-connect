@@ -9,10 +9,9 @@ import {
 } from './vault-document.js';
 
 /**
- * Envelope byte, equal to the document version. 1 = legacy `{ shares }`, 2 = versioned document,
- * 3 = the same with emoji verification records. 1 is never written.
+ * Envelope byte, equal to the document version. 2 = versioned document,
+ * 3 = the same with emoji verification records.
  */
-const LEGACY_FORMAT_VERSION = 1;
 const NONCE_BYTES = 12;
 const TAG_BYTES = 16;
 
@@ -56,11 +55,8 @@ function checkKey(blobKey: Uint8Array): void {
 }
 
 function aad(formatVersion: number, blobId: string): Buffer {
-  const id = Buffer.from(blobId, 'utf8');
-  // v1 bound only the blobId; v2 also binds the envelope version so it cannot be swapped.
-  return formatVersion === LEGACY_FORMAT_VERSION
-    ? id
-    : Buffer.concat([Buffer.from([formatVersion]), id]);
+  // The envelope version is bound too, so it cannot be swapped.
+  return Buffer.concat([Buffer.from([formatVersion]), Buffer.from(blobId, 'utf8')]);
 }
 
 function checkLimits(doc: VaultDocument, limits: VaultLimits): void {
@@ -118,8 +114,7 @@ export function sealVault(
 }
 
 /**
- * Opens a vault of any known format version and returns it as a v2 document (v1 is migrated in
- * memory; the next write stores v2 or v3). Unknown versions, wrong keys and tampering all fail the same
+ * Opens a vault of any known format version. Unknown versions, wrong keys and tampering all fail the same
  * way, with `VaultDecryptError`.
  */
 export function openVault(
@@ -135,8 +130,7 @@ export function openVault(
   if (
     buf.length > maxBytes ||
     buf.length < 1 + NONCE_BYTES + TAG_BYTES ||
-    (formatVersion !== LEGACY_FORMAT_VERSION &&
-      formatVersion !== VAULT_DOCUMENT_VERSION &&
+    (formatVersion !== VAULT_DOCUMENT_VERSION &&
       formatVersion !== VAULT_DOCUMENT_VERSION_VERIFICATIONS)
   ) {
     throw new VaultDecryptError();

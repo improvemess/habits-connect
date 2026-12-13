@@ -112,8 +112,8 @@ phone has done its part:
 3. **Share a habit** in the app: open a habit, tap Sharing and turn on the new friend
    ("AI assistant" unless you named it otherwise). The page shows the habit when it has arrived,
    usually within a minute or two. While the page is not open, the assistant fetches new habits
-   with its next tool call and tells you what was added (name and host, never keys). That needs a
-   client with the permission `habits-share:manage`; a read-only client does not fetch new shares.
+   with its next tool call and tells you what was added (name and host, never keys). A client that may only
+   read does this too.
 
 When you come back, the page shows your friends and the habits they share, with **Add a friend**
 for the next one. "Advanced" holds the server (the default is `https://uhabits.oliverlorenz.com`;
@@ -133,9 +133,9 @@ The friend link contains **no secret**: the habits-server, a single-use code tha
 anything; a friendship exists only after you accept the request.
 
 **Revocation.** If your friend removes you from a habit, the assistant shows the share with status
-`revoked`: remove it from your list with `remove_share`. If your friend rotates the share key, the
-status is `stale-key` until a new grant arrives; open the page or any tool (an assistant with
-`habits-share:manage` fetches new grants itself) or ask your friend to share again. If the sharer removed you as a friend, shares and
+`revoked`: remove it from your list with `habits_share_remove`. If your friend rotates the share key, the
+status is `stale-key` until a new grant arrives; open the page or any tool (the assistant
+fetches new grants itself) or ask your friend to share again. If the sharer removed you as a friend, shares and
 friendship end for good; to reconnect create a new friend link.
 
 **Remove a friend** on `<instance>/friend`: the friendship ends on the habits-server and every
@@ -155,8 +155,7 @@ things have to be in place:
    It is off by default, and their app has to be a version that offers it. The list of the
    assistant shows such habits as writable.
 2. You ticked the box for recording entries on the consent page.
-3. The habit was shared with the assistant as a friend. Shares from old invite links cannot be
-   written to.
+3. The habit was shared with the assistant as a friend.
 
 The assistant only **sends a request**. The friend's phone decides and applies it when the app
 syncs: when it is opened, and about every 15 minutes. Until then the request is `pending`, and
@@ -179,25 +178,32 @@ Limits:
 - Only entries: no notes, habit settings or pauses.
 - The servers and the friend's app limit how many requests can be sent.
 
-## Shares added from invite links
+## Other clients (HTTP API)
 
-Earlier versions could add a share from an invite link. That is no longer supported. Shares added
-that way stay readable and can be removed. If such a share stops working (for example with status
-`stale-key` after a key rotation), connect as a friend as described above, have the habit shared
-again and remove the old entry if it is still listed. The share button for MCP
-assistants in current app versions still creates an invite link and opens a page that no longer
-exists; use the friend link instead.
+Programs that do not speak MCP can use the same functions over HTTP, see
+[HTTP API](../README.md#http-api). They sign in like an assistant: you enter your password on the
+consent page and choose what they may do.
+
+A program that stays signed in stores tokens on its own machine. Whoever gets them can do what you
+allowed until they expire. **Sign out all clients** under "Advanced" on `/friend` ends that for
+every assistant and program at once; a single one cannot be signed out.
+
+## Invite links
+
+Invite links are no longer supported, and shares that an earlier version added from one have been
+removed. Connect as a friend as described above and have the habit shared again. The share button
+for MCP assistants in current app versions still creates an invite link and opens a page that no
+longer exists; use the friend link instead.
 
 ## Who shared a habit
 
 The assistant and the web page show each habit's name and the friend who shared it ("a friend
-without a name" if they chose none). Shares that arrived before this was recorded, and shares from
-old invite links, show no friend; if your friend shares the habit again, it is recorded.
+without a name" if they chose none). Shares that arrived before this was recorded show no friend; if your friend shares the habit again, it is recorded.
 
 ## Remove shares
 
 On the web page `<instance>/friend` use the remove button next to a share, or ask the assistant to
-remove a share with the `remove_share` tool (by share id or exact label). Removing a share deletes
+remove a share with the `habits_share_remove` tool (by share id or exact label). Removing a share deletes
 its key and reader token from your list on the instance. To revoke the access altogether, ask your
 friend to stop sharing in the Habits app.
 

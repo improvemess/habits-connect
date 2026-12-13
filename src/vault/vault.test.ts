@@ -28,7 +28,7 @@ function entry(n: number, label?: string): ShareEntry {
     readerToken: 'tok',
     key: 'k',
     addedAt: '2026-01-01T00:00:00Z',
-    source: 'invite',
+    source: 'grant',
     ...(label === undefined ? {} : { label }),
   };
 }
@@ -164,16 +164,9 @@ function sealRaw(version: number, plaintext: unknown): Uint8Array {
   const nonce = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, nonce);
   const idBytes = Buffer.from(id);
-  cipher.setAAD(version === 1 ? idBytes : Buffer.concat([Buffer.from([version]), idBytes]));
+  cipher.setAAD(Buffer.concat([Buffer.from([version]), idBytes]));
   const body = Buffer.concat([cipher.update(JSON.stringify(plaintext), 'utf8'), cipher.final()]);
   return new Uint8Array(Buffer.concat([Buffer.from([version]), nonce, body, cipher.getAuthTag()]));
-}
-
-/** A v1 share: no `source`. */
-function legacyEntry(n: number, label?: string): Omit<ShareEntry, 'source'> {
-  const copy: Partial<ShareEntry> = entry(n, label);
-  delete copy.source;
-  return copy as Omit<ShareEntry, 'source'>;
 }
 
 describe('vault document v2', () => {
@@ -187,21 +180,19 @@ describe('vault document v2', () => {
     expect(sealShares([entry(1)], key, id)[0]).toBe(2);
   });
 
-  it('reads a v1 vault as v2 with empty identities/friends and invite shares', () => {
-    const legacy = legacyEntry(1, 'a');
-    const doc = openVault(sealRaw(1, { shares: [legacy] }), key, id);
-    expect(doc).toEqual({ ...emptyVault(), shares: [entry(1, 'a')] });
-    expect(doc.shares[0]?.source).toBe('invite');
+  it('does not read a v1 vault anymore', () => {
+    expect(() => openVault(sealRaw(1, { shares: [] }), key, id)).toThrow(VaultDecryptError);
   });
 
-  it('writes a v1 vault back as v2 on the next update', async () => {
-    const store = new MemoryVaultStore();
-    const legacy = legacyEntry(1);
-    await store.put(id, sealRaw(1, { shares: [legacy] }));
-    await updateShares(store, id, key, (cur) => [...cur, entry(2)]);
-    const stored = (await store.get(id)) ?? new Uint8Array();
-    expect(stored[0]).toBe(2);
-    expect(openVault(stored, key, id)).toEqual({ ...emptyVault(), shares: [entry(1), entry(2)] });
+  it('drops shares from invite links and keeps the rest of the vault', () => {
+    const invite = { ...entry(2), source: 'invite' };
+    const doc = openVault(
+      sealRaw(2, { version: 2, identities: [identity], friends: [], shares: [entry(1), invite] }),
+      key,
+      id,
+    );
+    expect(doc.shares).toEqual([entry(1)]);
+    expect(doc.identities).toEqual([identity]);
   });
 
   it('keeps identities and friends when only shares are updated', async () => {

@@ -90,12 +90,11 @@ describe('logging hygiene', () => {
         readerToken: READER_TOKEN,
         key: KEY,
         addedAt: '2026-01-01T00:00:00.000Z',
-        source: 'invite',
+        source: 'grant',
       },
     ]);
     // Stale clients may still send an invite link to the removed tool and endpoint.
     await call('add_share', { inviteUrl: INVITE, displayName: 'Anna' });
-    await call('list_shares', {});
     await call('habits_share_list', {});
     await call('habits_share_get_entries', { habit: SHARE_ID });
     // Without and with the write scope; the latter reaches the habits-server.
@@ -125,9 +124,31 @@ describe('logging hygiene', () => {
         method: 'tools/call',
         params: { name: 'habits_share_write_status', arguments: { habit: SHARE_ID } },
       });
-    await call('remove_share', { share: SHARE_ID });
-    await call('delete_all_shares', { confirm: true });
-    await call('delete_all_shares', { confirm: BODY_SECRET });
+    // HTTP API.
+    const api = `/api/v1/habits`;
+    await request(app).get(api).set('Authorization', auth);
+    await request(app).get(`${api}/${SHARE_ID}/entries?from=${STATE}`).set('Authorization', auth);
+    await request(app).get(`${api}/${BODY_SECRET}/entries`).set('Authorization', auth);
+    await request(app).get(api).set('Authorization', `Bearer ${BODY_SECRET}`);
+    for (const bearerHeader of [auth, await bearer(blob, [SCOPE_READ, SCOPE_WRITE])]) {
+      await request(app)
+        .post(`${api}/${SHARE_ID}/entries`)
+        .set('Authorization', bearerHeader)
+        .send({ date: '2026-01-01', done: true, requestId: BODY_SECRET });
+      await request(app).get(`${api}/${SHARE_ID}/writes`).set('Authorization', bearerHeader);
+    }
+    await request(app)
+      .post(`${api}/${SHARE_ID}/entries`)
+      .set('Authorization', auth)
+      .set('Content-Type', 'application/json')
+      .send(`{"date": "${BODY_SECRET}", broken`);
+    await request(app).delete(`${api}/${BODY_SECRET}`).set('Authorization', auth);
+    await request(app).delete(api).set('Authorization', auth).send({ confirm: BODY_SECRET });
+    await request(app).delete(`${api}/${SHARE_ID}`).set('Authorization', auth);
+    await request(app).delete(api).set('Authorization', auth).send({ confirm: true });
+    await call('habits_share_remove', { share: SHARE_ID });
+    await call('habits_share_delete_all', { confirm: true });
+    await call('habits_share_delete_all', { confirm: BODY_SECRET });
     const garbage = await request(app)
       .post('/mcp')
       .set('Authorization', auth)

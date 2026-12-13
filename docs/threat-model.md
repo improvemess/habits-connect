@@ -96,7 +96,7 @@ Controls the response to every request the instance makes for a share.
   generically, because body-parser errors quote the offending request body. The cleanup job logs
   counts only. A test (`src/logging.test.ts`) drives every route and tool with sentinel secrets and
   asserts that none of them appears in console or access-log output.
-- Data minimisation: users can delete their whole vault themselves (`delete_all_shares` tool with
+- Data minimisation: users can delete their whole vault themselves (`habits_share_delete_all` tool with
   `confirm: true`, or the "Delete all my data" section on `/friend`, which needs the session,
   the CSRF token and an explicit confirmation). If this server was connected as a friend, both
   first end the friendships, decline pending requests and remove the device key on every
@@ -162,9 +162,9 @@ share key in the clear.
   90 days. The user's own deletion deregisters first. `BLOB_RETENTION_DAYS` defaults to 365 to
   match.
 - **Lazy inbox processing.** Grants can only be opened while a request carries `blobKey`, so they
-  wait on habits-server until the next tool call of a token with `habits-share:manage`, or until the
+  wait on habits-server until the next tool call of a token with `habits-share:read` or `habits-share:manage`, or until the
   signed-in `/friend` page asks for them while it is visible (throttled per vault, one run at a
-  time); a read-only token never redeems or writes a share. Grants
+  time); a read-only token redeems grants too, which adds to the vault what a confirmed friend sealed to this server. Grants
   that fail verification are skipped, not discarded. The redeem is irreversible, so caps and size
   are checked first and a failed write after the redeem is reported (the sharer shares again).
   Nothing runs without a valid token or web session of the user.
@@ -218,6 +218,24 @@ assistant to record something. The server cannot tell what the user asked for: t
 client to act only on the user's own request. What limits the damage is that the scope is off by
 default and the limits above. Within them a tricked assistant can record wrong entries, so users
 should connect with write access only assistants they trust to act on their words.
+
+## HTTP API
+
+`/api/v1` offers what the MCP tools offer, with the same OAuth access tokens, scopes and limits of
+the vault; it adds no way to reach a vault. What differs:
+
+- **Clients that keep tokens.** An automation (for example a home automation system) stays signed
+  in by refreshing its tokens. Its stored refresh token contains the vault key in encrypted form:
+  whoever copies it can act with its scopes until it expires (30 days, renewed with each use). A
+  single token cannot be revoked, but "Sign out all clients" on `/friend` ends every token and web
+  session of the password: the time is stored per vault (`<blobId>.revoked`, kept when the vault is
+  deleted) and anything issued before it is refused. Whoever knows the password can sign in again.
+  Rotating `JWT_SECRET` signs out every user. Grant a client only the scopes it needs.
+- **Cross-site requests.** Only a bearer token authenticates, never a cookie, and no CORS headers
+  are sent.
+- **Leaks through answers or logs.** Every response is parsed with a schema that has no field for
+  keys or tokens; share ids are masked in the access log and answers are `no-store`.
+- **Abuse.** 300 requests per 15 minutes and IP, before the token is checked.
 
 ## Web session started on consent
 
@@ -303,14 +321,14 @@ session (`POST /shares/api/session/extend`, session cookie, CSRF header and JSON
 
 ## Status of issue 9
 
-| Item                                                              | Status                                                       |
-| ----------------------------------------------------------------- | ------------------------------------------------------------ |
-| SSRF guard, optional `ALLOWED_SHARE_HOSTS`                        | Mitigated                                                    |
-| Rate limits on `/authorize`, `/token`, `/register`, web API login | Mitigated (per IP)                                           |
-| Rate limit on adding shares                                       | Obsolete: invite redeeming was removed, grants are throttled |
-| Limits for shares per blob and blob size                          | Mitigated (`MAX_SHARES_PER_BLOB`, `MAX_BLOB_BYTES`)          |
-| Limit on registered clients                                       | Not needed, see "Resource exhaustion" above                  |
-| Delete the own blob                                               | Mitigated (`delete_all_shares`, `DELETE /shares/api/blob`)   |
-| Automatic cleanup of unused blobs                                 | Mitigated (`BLOB_RETENTION_DAYS`, `CLEANUP_INTERVAL_HOURS`)  |
-| Logging review (morgan, error handler)                            | Mitigated and covered by a sentinel test                     |
-| Friends path: identity at rest, key swap, metadata, orphans       | Described in "Link-less sharing"                             |
+| Item                                                              | Status                                                           |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------- |
+| SSRF guard, optional `ALLOWED_SHARE_HOSTS`                        | Mitigated                                                        |
+| Rate limits on `/authorize`, `/token`, `/register`, web API login | Mitigated (per IP)                                               |
+| Rate limit on adding shares                                       | Obsolete: invite redeeming was removed, grants are throttled     |
+| Limits for shares per blob and blob size                          | Mitigated (`MAX_SHARES_PER_BLOB`, `MAX_BLOB_BYTES`)              |
+| Limit on registered clients                                       | Not needed, see "Resource exhaustion" above                      |
+| Delete the own blob                                               | Mitigated (`habits_share_delete_all`, `DELETE /shares/api/blob`) |
+| Automatic cleanup of unused blobs                                 | Mitigated (`BLOB_RETENTION_DAYS`, `CLEANUP_INTERVAL_HOURS`)      |
+| Logging review (morgan, error handler)                            | Mitigated and covered by a sentinel test                         |
+| Friends path: identity at rest, key swap, metadata, orphans       | Described in "Link-less sharing"                                 |

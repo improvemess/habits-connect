@@ -37,18 +37,15 @@ was shared with them. Invite links are not supported.
 | `habits_share_get_entries`  | `habits-share:read`                 | The days of one shared habit                             |
 | `habits_share_set_entry`    | `habits-share:read` and `...:write` | Ask the owner's phone to record a day of a shared habit  |
 | `habits_share_write_status` | `habits-share:read` and `...:write` | Say what became of the entries sent to a shared habit    |
-| `remove_share`              | `habits-share:manage`               | Remove a shared habit by share id or exact label         |
-| `delete_all_shares`         | `habits-share:manage`               | Delete everything shared with you (`confirm: true`)      |
+| `habits_share_remove`       | `habits-share:manage`               | Remove a shared habit by share id or exact label         |
+| `habits_share_delete_all`   | `habits-share:manage`               | Delete everything shared with you (`confirm: true`)      |
 
 Every tool has a title and `readOnlyHint` / `destructiveHint` annotations, and the server sends
-instructions that explain the domain and the usual flow. The former tool `list_shares` is part of
-`habits_share_list` now; calls to the old name are still answered, but it is no longer listed.
-
+instructions that explain the domain and the usual flow.
 There is no tool that adds shares. Open `<PUBLIC_BASE_URL>/friend`, connect the Habits app once
 with a friends link and share habits to this server; the grants are redeemed at the start of the
-next tool call of a client with `habits-share:manage` (see [The MCP server as a friend](docs/mcp-as-friend.md)). Keys and reader tokens
-are never returned or logged. Shares that an earlier version added from invite links can still be
-read and removed.
+next tool call that reads or manages shares (see [The MCP server as a friend](docs/mcp-as-friend.md)). Keys and reader tokens
+are never returned or logged.
 
 ### Read tools
 
@@ -89,6 +86,34 @@ VS Code GitHub Copilot, Microsoft 365 Copilot, Goose, Postman, MCPJam and Arches
 same text answer and ignore the card. The card gets names, colour, streak and days, no ids, keys,
 tokens or fingerprints, and loads nothing from the network.
 
+## HTTP API
+
+Everything the tools do is also available as JSON below `<PUBLIC_BASE_URL>/api/v1`, for clients
+that do not speak MCP. The OpenAPI 3.1 document is served at `/api/v1/openapi.json` (no token
+needed).
+
+| Request                                 | Tool                        | Scope              |
+| --------------------------------------- | --------------------------- | ------------------ |
+| `GET /api/v1/habits`                    | `habits_share_list`         | `read` or `manage` |
+| `GET /api/v1/habits/{shareId}/entries`  | `habits_share_get_entries`  | `read`             |
+| `POST /api/v1/habits/{shareId}/entries` | `habits_share_set_entry`    | `read` and `write` |
+| `GET /api/v1/habits/{shareId}/writes`   | `habits_share_write_status` | `read` and `write` |
+| `DELETE /api/v1/habits/{shareId}`       | `habits_share_remove`       | `manage`           |
+| `DELETE /api/v1/habits`                 | `habits_share_delete_all`   | `manage`           |
+
+Scopes are written without their prefix `habits-share:`. Habits are addressed by `shareId` only.
+
+```bash
+curl -H "Authorization: Bearer $ACCESS_TOKEN" https://habits-mcp.example.com/api/v1/habits
+```
+
+- **Tokens** are those of the [OAuth flow](#oauth-flow) below, the same as for MCP (their resource
+  is `<PUBLIC_BASE_URL>/mcp`). There are no API keys.
+- **Errors** are `{"error": "<code>", "message": "<text>"}`; the codes are in the OpenAPI document.
+- **Writing** answers `202` with `status: "pending"`: the owner's phone decides later. After
+  `not_confirmed`, retry with the returned `requestId`.
+- **Limit:** 300 requests per 15 minutes and IP. Every list call asks the habits-servers.
+
 ## Security
 
 Outbound requests to share servers are guarded against SSRF (https only, no private or metadata
@@ -101,7 +126,7 @@ host) to restrict an instance to known habits-servers. See the
 
 - A vault holds at most `MAX_SHARES_PER_BLOB` shares (default 50) and `MAX_BLOB_BYTES` bytes
   (default 131072). Caps are checked before a grant is redeemed.
-- **Delete your data:** call the `delete_all_shares` tool with `confirm: true`, or sign in on
+- **Delete your data:** call the `habits_share_delete_all` tool with `confirm: true`, or sign in on
   `/friend` and use "Delete all my data" (a warning and a confirmation checkbox guard it).
   The vault file with all share keys and reader tokens is removed; existing tokens then simply see
   an empty list. This cannot be undone. If this server is registered as a friend on a

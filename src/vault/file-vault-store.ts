@@ -5,6 +5,7 @@ import { KeyedMutex, type VaultStore } from './vault-store.js';
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const SUFFIX = '.vault';
+const REVOKED_SUFFIX = '.revoked';
 
 function assertSafeId(blobId: string): void {
   if (!SAFE_ID.test(blobId)) {
@@ -37,30 +38,24 @@ export class FileVaultStore implements VaultStore {
   }
 
   public async put(blobId: string, data: Uint8Array): Promise<void> {
-    const target = this.fileFor(blobId);
-    await mkdir(this.dataDir, { recursive: true, mode: 0o700 });
-    const tmp = `${target}.${randomBytes(6).toString('hex')}.tmp`;
+    await this.write(this.fileFor(blobId), data);
+  }
+
+  public async getRevokedAt(blobId: string): Promise<number | undefined> {
     try {
-      const handle = await open(tmp, 'w', 0o600);
-      try {
-        await handle.writeFile(data);
-        await handle.sync();
-      } finally {
-        await handle.close();
-      }
-      await rename(tmp, target);
+      const value = Number(await readFile(this.fileFor(blobId, REVOKED_SUFFIX), 'utf8'));
+      // Fail closed: an unreadable marker signs out everything issued until now.
+      return Number.isSafeInteger(value) && value > 0 ? value : Date.now();
     } catch (error) {
-      await rm(tmp, { force: true });
+      if (isNotFound(error)) {
+        return undefined;
+      }
       throw error;
     }
-    const dir = await open(this.dataDir, 'r');
-    try {
-      await dir.sync();
-    } catch {
-      // Directory fsync is not supported everywhere; the rename itself is atomic.
-    } finally {
-      await dir.close();
-    }
+  }
+
+  public async setRevokedAt(blobId: string, at: number): Promise<void> {
+    await this.write(this.fileFor(blobId, REVOKED_SUFFIX), Buffer.from(String(at)));
   }
 
   public async delete(blobId: string): Promise<void> {
@@ -109,8 +104,34 @@ export class FileVaultStore implements VaultStore {
     return this.mutex.run(blobId, fn);
   }
 
-  private fileFor(blobId: string): string {
+  private async write(target: string, data: Uint8Array): Promise<void> {
+    await mkdir(this.dataDir, { recursive: true, mode: 0o700 });
+    const tmp = `${target}.${randomBytes(6).toString('hex')}.tmp`;
+    try {
+      const handle = await open(tmp, 'w', 0o600);
+      try {
+        await handle.writeFile(data);
+        await handle.sync();
+      } finally {
+        await handle.close();
+      }
+      await rename(tmp, target);
+    } catch (error) {
+      await rm(tmp, { force: true });
+      throw error;
+    }
+    const dir = await open(this.dataDir, 'r');
+    try {
+      await dir.sync();
+    } catch {
+      // Directory fsync is not supported everywhere; the rename itself is atomic.
+    } finally {
+      await dir.close();
+    }
+  }
+
+  private fileFor(blobId: string, suffix = SUFFIX): string {
     assertSafeId(blobId);
-    return path.join(this.dataDir, `${blobId}${SUFFIX}`);
+    return path.join(this.dataDir, `${blobId}${suffix}`);
   }
 }

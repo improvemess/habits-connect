@@ -55,13 +55,18 @@ share key, a reader token and the date added.
 
 If you use the friends path, the list also holds the private key of this server's identity for
 you (one per habits-server) and the pinned public keys of your friends. A share that arrived as a
-grant is stored with share key, reader token and which pinned friend it came from. Shares that an earlier version added from
-invite links are stored the same way.
+grant is stored with share key, reader token and which pinned friend it came from.
 
 **Not stored:** the connect code, the key that decrypts your list (it is only inside your
 tokens), the habit data, conversations.
 
 Share keys, connect codes and tokens are never written to logs or error messages.
+
+**Signing out all clients** stores one timestamp next to the identifier of your list. It is kept
+when you delete your data, so that older tokens stay invalid.
+
+**Programs using the HTTP API** get the same data as an assistant with the same permissions. What
+such a program stores or passes on is up to its operator.
 
 ## Legal basis and recipients
 
@@ -88,7 +93,7 @@ responses to your connected client. There is no analytics and no advertising.
 
 - **Access and overview:** the web page `/friend` lists your shares (habit name, friend, host,
   date), never keys or tokens.
-- **Removal of shares and friends:** remove shares on `/friend` or with the `remove_share` tool,
+- **Removal of shares and friends:** remove shares on `/friend` or with the `habits_share_remove` tool,
   and friends on `/friend`.
 - **Deletion of everything:** use the deletion function of your instance if it offers one (it
   first ends your friendships and removes the identity key on the habits-server), or ask

@@ -1,25 +1,30 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
-  DecryptionFailedError,
-  InvalidDateRangeError,
-  ShareAccessError,
   toTsv,
   tsvCell,
+  type EntryDateRange,
   type HabitEntryItem,
   type HabitListItem,
   type ShareConfig,
 } from '@improvemess/lib-habits-share';
 import { findHabit, type HabitSearch } from '../../habits/find-habit.js';
-import { CARD_META_KEY, habitCard } from '../apps/card-data.js';
-import { CARD_TOOL_META, registerHabitCard } from '../apps/habit-card.js';
-import { redactSecrets, toShareConfigs, type HabitDetails } from '../../habits/overview.js';
-import { isWaiting, listWrites } from '../../habits/writes.js';
+import type { HabitDetails } from '../../habits/overview.js';
+import {
+  listHabits,
+  loadShares,
+  pendingDays,
+  readHabit,
+  type LoadedShares,
+  type ShareProblem,
+} from '../../habits/read.js';
 import { SCOPE_MANAGE, SCOPE_READ, SCOPE_WRITE } from '../../oauth/scopes.js';
 import type { VaultBlob } from '../../shares/share-management.js';
-import { openVault, VaultDecryptError, type VaultLimits } from '../../vault/seal.js';
-import { emptyVault, type VaultDocument } from '../../vault/vault-document.js';
+import { VaultDecryptError, type VaultLimits } from '../../vault/seal.js';
+import type { VaultDocument } from '../../vault/vault-document.js';
 import type { VaultStore } from '../../vault/vault-store.js';
+import { CARD_META_KEY, habitCard } from '../apps/card-data.js';
+import { CARD_TOOL_META, registerHabitCard } from '../apps/habit-card.js';
 import { hasMcpScope, requireMcpBlob, requireMcpScope } from '../auth-context.js';
 import { inboxNotice } from './inbox-notice.js';
 import type { ToolDeps } from './index.js';
@@ -43,8 +48,6 @@ interface Subject {
   sharedBy?: string | undefined;
 }
 
-type Mapped = { status: 'revoked' | 'stale-key'; advice: (subject: Subject) => string };
-
 /** `"Running" from Anna (share id x)`; without a name the id alone says which one is meant. */
 export function describeSubject({ shareId, label, name, sharedBy }: Subject): string {
   const title = name ?? (label === shareId ? undefined : label);
@@ -53,40 +56,18 @@ export function describeSubject({ shareId, label, name, sharedBy }: Subject): st
   return `${what}${from} (share id ${shareId})`;
 }
 
-const REVOKED: Mapped = {
-  status: 'revoked',
-  advice: (subject) =>
-    `${describeSubject(subject)} is no longer shared with you. Remove it with remove_share.`,
-};
-
-const SHARE_AGAIN: Mapped = {
-  status: 'stale-key',
-  advice: (subject) =>
+const ADVICE: Record<ShareProblem, (subject: Subject) => string> = {
+  revoked: (subject) =>
+    `${describeSubject(subject)} is no longer shared with you. Remove it with habits_share_remove.`,
+  'stale-key': (subject) =>
     `${describeSubject(subject)} cannot be opened anymore. Ask ` +
     `${subject.sharedBy ?? 'the person who shared it'} to share it with this assistant again, ` +
     `in the app. If you are not friends there yet, set that up first: ${FRIEND_PAGE}`,
 };
 
-/** Maps the typed lib failure reason to the status shown to the LLM. */
-function mapFailure(reason: string | undefined): Mapped | undefined {
-  switch (reason) {
-    case 'access-revoked':
-      return REVOKED;
-    case 'stale-key':
-    case 'reader-expired':
-      return SHARE_AGAIN;
-    case undefined:
-    default:
-      return undefined;
-  }
-}
-
-/** The failure of reading one habit that the user can act on, if it is one. */
-export function mapReadError(err: unknown): Mapped | undefined {
-  if (err instanceof ShareAccessError) {
-    return mapFailure(err.reason);
-  }
-  return err instanceof DecryptionFailedError ? mapFailure('stale-key') : undefined;
+/** What the user can do about the problem. */
+export function advice(problem: ShareProblem, subject: Subject): string {
+  return ADVICE[problem](subject);
 }
 
 /** Without the read scope nothing is fetched or decrypted: only what the vault itself holds. */
@@ -102,8 +83,8 @@ const fieldsInput = z
 const UNKNOWN_HABIT = 'Unknown shared habit. See habits_share_list for what is shared.';
 
 /** Whether the friend allows recording entries in this habit. */
-function writableText(permissions: HabitListItem['permissions']): string {
-  return permissions?.includes('write') === true ? 'yes' : 'no';
+function writableText(writable: boolean): string {
+  return writable ? 'yes' : 'no';
 }
 
 /** Names and texts come from friends: no tabs or line breaks inside a table. */
@@ -118,7 +99,7 @@ function summaryTable(result: HabitDetails): string {
     label: result.label,
     sharedBy: result.sharedBy,
     status: result.status,
-    writable: writableText(result.permissions),
+    writable: writableText(result.permissions?.includes('write') === true),
     kind: result.kind,
     revision: result.revision,
     currentStatus: result.currentStatus,
@@ -151,21 +132,6 @@ export function text(
   };
 }
 
-/** What the vault knows about a share besides its credentials, for optional columns. */
-type Stored = Map<string, { serverHost: string; addedAt: string }>;
-
-type Loaded =
-  | { shares: ShareConfig[]; stored: Stored; doc: VaultDocument }
-  | { failure: ReturnType<typeof text> };
-
-function hostOf(url: string): string {
-  try {
-    return new URL(url).host;
-  } catch {
-    return '';
-  }
-}
-
 /** The answer when the habit the user means is not exactly one. */
 export function describeSearch(
   search: Exclude<HabitSearch, { kind: 'found' }>,
@@ -190,22 +156,13 @@ export function describeSearch(
     : text(`No shared habit matches. These are shared with you:\n${table}`, true);
 }
 
-export async function loadShares(vaultStore: VaultStore, limits?: VaultLimits): Promise<Loaded> {
-  const { blobId, blobKey } = requireMcpBlob();
-  const sealed = await vaultStore.get(blobId);
-  if (sealed === undefined) {
-    return { shares: [], stored: new Map(), doc: emptyVault() };
-  }
+/** The caller's shares, or the answer if the vault cannot be opened. */
+export async function loadForTool(
+  vaultStore: VaultStore,
+  limits?: VaultLimits,
+): Promise<LoadedShares | { failure: ReturnType<typeof text> }> {
   try {
-    const doc = openVault(sealed, blobKey, blobId, limits);
-    await vaultStore.touch(blobId);
-    const stored: Stored = new Map(
-      doc.shares.map((s) => [
-        s.shareId,
-        { serverHost: hostOf(s.serverBaseUrl), addedAt: s.addedAt },
-      ]),
-    );
-    return { shares: toShareConfigs(doc), stored, doc };
+    return await loadShares(vaultStore, requireMcpBlob(), limits);
   } catch (err) {
     if (err instanceof VaultDecryptError) {
       return {
@@ -228,19 +185,14 @@ async function pendingNotice(
   blob: VaultBlob,
   doc: VaultDocument,
   share: ShareConfig,
-  { from, to }: { from?: string | undefined; to?: string | undefined },
+  range: EntryDateRange,
 ): Promise<string | undefined> {
   try {
-    const writes = (await listWrites(deps, blob, doc, share)) ?? [];
-    const now = Date.now();
-    const days = writes
-      .filter((w) => isWaiting(w, now))
-      .flatMap((w) => w.request?.date ?? [])
-      .filter((d) => (from === undefined || d >= from) && (to === undefined || d <= to));
+    const days = await pendingDays(deps, blob, doc, share, range);
     return days.length === 0
       ? undefined
       : "Pending, sent to the owner's phone but not recorded yet: " +
-          `${[...new Set(days)].sort().join(', ')}. Details: habits_share_write_status.`;
+          `${days.join(', ')}. Details: habits_share_write_status.`;
   } catch {
     return 'Whether sent entries are still pending could not be checked.';
   }
@@ -268,7 +220,7 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
         requireMcpScope(SCOPE_READ);
       }
       const notice = await inboxNotice(deps.inbox, requireMcpBlob());
-      const loaded = await loadShares(deps.vaultStore, deps.limits);
+      const loaded = await loadForTool(deps.vaultStore, deps.limits);
       if ('failure' in loaded) {
         return loaded.failure;
       }
@@ -277,21 +229,14 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
         return text([NOTHING_SHARED, ...notices].join('\n'));
       }
       let rows: Record<string, unknown>[];
-      const advice: string[] = [];
+      const hints: string[] = [];
       if (canRead) {
-        const habits = await deps.habitOverview.listShares(loaded.shares);
+        const habits = await listHabits(deps.habitOverview, loaded);
         rows = habits.map((h) => {
-          const mapped = mapFailure(h.errorReason);
-          if (mapped !== undefined) {
-            advice.push(mapped.advice(h));
+          if (h.problem !== undefined) {
+            hints.push(advice(h.problem, h));
           }
-          return {
-            ...h,
-            ...loaded.stored.get(h.shareId),
-            writable: writableText(h.permissions),
-            status: mapped?.status ?? h.status,
-            error: h.error === undefined ? undefined : redactSecrets(h.error, loaded.shares),
-          };
+          return { ...h, writable: writableText(h.writable) };
         });
       } else {
         rows = loaded.shares.map(({ shareId, label, sharedBy }) => ({
@@ -302,7 +247,7 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
         }));
       }
       const table = toTsv(rows, fields ?? (canRead ? DEFAULT_LIST_FIELDS : STORED_FIELDS));
-      const extra = [...notices, ...advice];
+      const extra = [...notices, ...hints];
       return {
         content: [
           { type: 'text' as const, text: table },
@@ -337,7 +282,7 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
       requireMcpScope(SCOPE_READ);
       const notice = await inboxNotice(deps.inbox, requireMcpBlob());
       const notices = notice === undefined ? [] : [{ type: 'text' as const, text: notice }];
-      const loaded = await loadShares(deps.vaultStore, deps.limits);
+      const loaded = await loadForTool(deps.vaultStore, deps.limits);
       if ('failure' in loaded) {
         return loaded.failure;
       }
@@ -349,28 +294,20 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
         const answer = describeSearch(search);
         return { ...answer, content: [...answer.content, ...notices] };
       }
-      const { shareId } = search.share;
-      let result: HabitDetails | undefined;
-      try {
-        result = await deps.habitOverview.getEntries([search.share], shareId, undefined, {
-          from,
-          to,
-        });
-      } catch (err) {
-        if (err instanceof InvalidDateRangeError) {
-          return text(err.message, true);
-        }
-        const mapped = mapReadError(err);
-        if (mapped !== undefined) {
-          return text(`status: ${mapped.status}. ${mapped.advice(search.share)}`, true);
-        }
-        const detail =
-          err instanceof Error ? redactSecrets(err.message, loaded.shares) : 'Unknown error';
-        return text(`The shared habit could not be reached or opened: ${detail}`, true);
+      const read = await readHabit(deps.habitOverview, loaded, search.share, { from, to });
+      switch (read.kind) {
+        case 'invalid-range':
+          return text(read.message, true);
+        case 'problem':
+          return text(`status: ${read.problem}. ${advice(read.problem, search.share)}`, true);
+        case 'unreachable':
+          return text(`The shared habit could not be reached or opened: ${read.detail}`, true);
+        case 'unknown':
+          return text(UNKNOWN_HABIT, true);
+        case 'ok':
+          break;
       }
-      if (result === undefined) {
-        return text(UNKNOWN_HABIT, true);
-      }
+      const result = read.details;
       const { metadata } = result;
       const pending =
         hasMcpScope(SCOPE_WRITE) && result.permissions?.includes('write') === true

@@ -45,7 +45,7 @@ function entry(shareId: string, label?: string): ShareEntry {
     readerToken: 't',
     key: 'k',
     addedAt: '2026-01-01T00:00:00.000Z',
-    source: 'invite',
+    source: 'grant',
     ...(label === undefined ? {} : { label }),
   };
 }
@@ -71,7 +71,7 @@ describe('adding shares', () => {
   });
 });
 
-describe('remove_share and habits_share_list', () => {
+describe('habits_share_remove and habits_share_list', () => {
   async function seeded(): Promise<{
     app: ReturnType<typeof createApp>;
     store: MemoryVaultStore;
@@ -118,24 +118,26 @@ describe('remove_share and habits_share_list', () => {
 
   it('removes by id and by label', async () => {
     const { app, auth } = await seeded();
-    expect((await call(app, auth, 'remove_share', { share: 'a' })).text).toContain('Share removed');
+    expect((await call(app, auth, 'habits_share_remove', { share: 'a' })).text).toContain(
+      'Share removed',
+    );
     const out = await call(app, auth, 'habits_share_list', {});
     expect(out.text).not.toContain('Anna');
     const byLabel = setup();
     const id = newVaultIdentity();
     await updateShares(byLabel.store, id.blobId, id.blobKey, () => [entry('a', 'Anna')]);
     expect(
-      (await call(byLabel.app, await bearer(id), 'remove_share', { share: 'Anna' })).isError,
+      (await call(byLabel.app, await bearer(id), 'habits_share_remove', { share: 'Anna' })).isError,
     ).toBe(false);
   });
 
   it('rejects unknown and ambiguous shares without writing', async () => {
     const { app, store, id, auth } = await seeded();
     const before = await store.get(id.blobId);
-    const unknown = await call(app, auth, 'remove_share', { share: 'zzz' });
+    const unknown = await call(app, auth, 'habits_share_remove', { share: 'zzz' });
     expect(unknown.isError).toBe(true);
     expect(unknown.text).toContain('No share');
-    const ambiguous = await call(app, auth, 'remove_share', { share: 'Ben' });
+    const ambiguous = await call(app, auth, 'habits_share_remove', { share: 'Ben' });
     expect(ambiguous.text).toContain('Several shares');
     expect(await store.get(id.blobId)).toEqual(before);
   });
@@ -143,21 +145,23 @@ describe('remove_share and habits_share_list', () => {
   it('does not create a vault when removing from an empty one', async () => {
     const { app, store } = setup();
     const id = newVaultIdentity();
-    const out = await call(app, await bearer(id), 'remove_share', { share: 'a' });
+    const out = await call(app, await bearer(id), 'habits_share_remove', { share: 'a' });
     expect(out.isError).toBe(true);
     expect(await store.get(id.blobId)).toBeUndefined();
   });
 
   it('requires the manage scope to remove', async () => {
     const { app, id } = await seeded();
-    const out = await call(app, await bearer(id, [SCOPE_READ]), 'remove_share', { share: 'a' });
+    const out = await call(app, await bearer(id, [SCOPE_READ]), 'habits_share_remove', {
+      share: 'a',
+    });
     expect(out.text).toContain('Missing scope: habits-share:manage');
   });
 
   it('hides unexpected errors', async () => {
     const { app, store, id, auth } = await seeded();
     vi.spyOn(store, 'get').mockRejectedValue(new Error(`boom ${SECRET_KEY}`));
-    const out = await call(app, auth, 'remove_share', { share: 'a' });
+    const out = await call(app, auth, 'habits_share_remove', { share: 'a' });
     expect(out.isError).toBe(true);
     expect(out.text).toBe('Unexpected error.');
     expect(id).toBeDefined();
