@@ -34,7 +34,7 @@ domain.
 - **Never log** share keys, connect codes or tokens, and never put them in error messages.
 - Shares are added **only** by grants from friends (`InboxService`). There are no invite links;
   do not add a tool, page or endpoint that redeems them. Entries with `source: 'invite'` from
-  earlier versions must stay readable and removable.
+  earlier versions are dropped when a vault is read; v1 vaults are not readable anymore.
 - Limits and retention come from `config.ts` env vars (`MAX_SHARES_PER_BLOB`, `MAX_BLOB_BYTES`,
   `BLOB_RETENTION_DAYS`, `CLEANUP_INTERVAL_HOURS`); `createApp()` takes `limits` for tests. Every
   cap must be checked **before** a grant is redeemed. Anything that reads or writes a vault must
@@ -46,8 +46,8 @@ domain.
   tool, add it there. The final error handler in `app.ts` must never echo or log error messages.
 - The vault is a versioned document `{ version: 2, identities, friends, shares }`
   (`src/vault/vault-document.ts`); with emoji verification records it is version 3 with
-  `verifications`, otherwise still written as 2 so that earlier releases can read it. v1
-  (`{ shares }`, envelope byte 1) is read too; unknown versions fail closed. Use `updateVault` to
+  `verifications`, otherwise still written as 2 so that earlier releases can read it. Unknown
+  versions fail closed. Use `updateVault` to
   change identities/friends and `updateShares` to change only shares. Keep new fields optional and
   count new data against the size budget in `src/vault/seal.ts`.
 - Redeeming a grant is the irreversible step: decrypt the blob first, then redeem, then write.
@@ -80,8 +80,7 @@ empty = any public host) is parsed into `config.allowedShareHosts`. See
   (`ShareManagementService`: `removeShare`, `listShares`, `deleteAll`, typed errors), independent
   of transport; the MCP tools are in
   [src/mcp/tools/share-management.ts](src/mcp/tools/share-management.ts) (`remove_share` and
-  `delete_all_shares` need `habits-share:manage`). `habits_share_list` is the only list tool; renamed or
-  merged tools keep their old name in [aliases.ts](src/mcp/tools/aliases.ts). Tool texts use the
+  `delete_all_shares` need `habits-share:manage`). `habits_share_list` is the only list tool; Tool texts use the
   words of the design's `WORDS.md` (no "grant" or "stale key"); shared ones are in
   [wording.ts](src/mcp/tools/wording.ts).
 - [habits-share-write.ts](src/mcp/tools/habits-share-write.ts) (`habits_share_set_entry`, scopes

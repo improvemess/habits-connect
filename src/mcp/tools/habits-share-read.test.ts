@@ -36,7 +36,7 @@ function entry(shareId: string, label?: string): ShareEntry {
     readerToken: SECRET_TOKEN,
     key: SECRET_KEY,
     addedAt: '2026-01-01T00:00:00.000Z',
-    source: 'invite',
+    source: 'grant',
     ...(label === undefined ? {} : { label }),
   };
 }
@@ -217,13 +217,6 @@ describe('habits_share_list', () => {
       const entries = await call(ctx.app, ctx.auth, 'habits_share_get_entries', { habit: 'x' });
       expect(entries.result?.content[0]?.text).toContain('Nothing is shared with you yet.');
     }
-  });
-
-  it('still answers to the former name list_shares, which is not listed', async () => {
-    const { service } = fakeOverview({ listShares: () => [item('a')] });
-    const { app, auth } = await setup([entry('a')], service);
-    const { result } = await call(app, auth, 'list_shares', { fields: ['shareId', 'serverHost'] });
-    expect(result?.content[0]?.text).toBe('shareId\tserverHost\na\thabits.example.com');
   });
 
   it('has one list tool, with titles, annotations and instructions', async () => {

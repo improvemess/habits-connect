@@ -39,7 +39,7 @@ async function login(
   return { cookie: setCookie.split(';')[0] ?? '', csrf: (res.body as { csrf: string }).csrf, code };
 }
 
-/** Stores a share as a former invite link left it in the vault. */
+/** Stores a share in the vault. */
 async function seedInviteShare(store: MemoryVaultStore, session: Login): Promise<void> {
   const blob = deriveFromConnectCode(parseConnectCode(session.code) ?? new Uint8Array());
   await updateShares(store, blob.blobId, blob.blobKey, () => [
@@ -50,7 +50,7 @@ async function seedInviteShare(store: MemoryVaultStore, session: Login): Promise
       readerToken: READER_TOKEN,
       key: SECRET_KEY,
       addedAt: '2026-01-01T00:00:00.000Z',
-      source: 'invite',
+      source: 'grant',
     },
   ]);
 }
@@ -181,7 +181,7 @@ describe('CSRF and request hygiene', () => {
 });
 
 describe('list and remove', () => {
-  it('lists a former invite share without any secret and removes it', async () => {
+  it('lists a share without any secret and removes it', async () => {
     const { app, store } = setup();
     const s = await login(app);
     await seedInviteShare(store, s);
@@ -195,7 +195,6 @@ describe('list and remove', () => {
           addedAt: '2026-01-01T00:00:00.000Z',
           name: 'Running',
           status: 'active',
-          invite: true,
         },
       ],
     });

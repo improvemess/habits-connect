@@ -177,7 +177,6 @@ export const en = {
     unreadableHabit: 'Habit that cannot be read',
     noHabits: 'No habits shared yet.',
     otherHabits: 'Other habits',
-    inviteHabits: 'From an old invite link',
     revoked: 'No longer shared',
     staleKey: 'Needs to be shared again',
     cannotRead: 'Cannot be read right now',

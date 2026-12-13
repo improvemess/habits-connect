@@ -155,8 +155,7 @@ things have to be in place:
    It is off by default, and their app has to be a version that offers it. The list of the
    assistant shows such habits as writable.
 2. You ticked the box for recording entries on the consent page.
-3. The habit was shared with the assistant as a friend. Shares from old invite links cannot be
-   written to.
+3. The habit was shared with the assistant as a friend.
 
 The assistant only **sends a request**. The friend's phone decides and applies it when the app
 syncs: when it is opened, and about every 15 minutes. Until then the request is `pending`, and
@@ -179,20 +178,17 @@ Limits:
 - Only entries: no notes, habit settings or pauses.
 - The servers and the friend's app limit how many requests can be sent.
 
-## Shares added from invite links
+## Invite links
 
-Earlier versions could add a share from an invite link. That is no longer supported. Shares added
-that way stay readable and can be removed. If such a share stops working (for example with status
-`stale-key` after a key rotation), connect as a friend as described above, have the habit shared
-again and remove the old entry if it is still listed. The share button for MCP
-assistants in current app versions still creates an invite link and opens a page that no longer
-exists; use the friend link instead.
+Invite links are no longer supported, and shares that an earlier version added from one have been
+removed. Connect as a friend as described above and have the habit shared again. The share button
+for MCP assistants in current app versions still creates an invite link and opens a page that no
+longer exists; use the friend link instead.
 
 ## Who shared a habit
 
 The assistant and the web page show each habit's name and the friend who shared it ("a friend
-without a name" if they chose none). Shares that arrived before this was recorded, and shares from
-old invite links, show no friend; if your friend shares the habit again, it is recorded.
+without a name" if they chose none). Shares that arrived before this was recorded show no friend; if your friend shares the habit again, it is recorded.
 
 ## Remove shares
 

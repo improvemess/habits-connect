@@ -41,14 +41,11 @@ was shared with them. Invite links are not supported.
 | `delete_all_shares`         | `habits-share:manage`               | Delete everything shared with you (`confirm: true`)      |
 
 Every tool has a title and `readOnlyHint` / `destructiveHint` annotations, and the server sends
-instructions that explain the domain and the usual flow. The former tool `list_shares` is part of
-`habits_share_list` now; calls to the old name are still answered, but it is no longer listed.
-
+instructions that explain the domain and the usual flow.
 There is no tool that adds shares. Open `<PUBLIC_BASE_URL>/friend`, connect the Habits app once
 with a friends link and share habits to this server; the grants are redeemed at the start of the
 next tool call of a client with `habits-share:manage` (see [The MCP server as a friend](docs/mcp-as-friend.md)). Keys and reader tokens
-are never returned or logged. Shares that an earlier version added from invite links can still be
-read and removed.
+are never returned or logged.
 
 ### Read tools
 

@@ -179,7 +179,6 @@ export const de: Texts = {
     unreadableHabit: 'Gewohnheit, die nicht gelesen werden kann',
     noHabits: 'Noch keine Gewohnheit geteilt.',
     otherHabits: 'Weitere Gewohnheiten',
-    inviteHabits: 'Aus einem alten Einladungslink',
     revoked: 'Nicht mehr geteilt',
     staleKey: 'Muss erneut geteilt werden',
     cannotRead: 'Gerade nicht lesbar',

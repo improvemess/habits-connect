@@ -265,7 +265,7 @@ describe('habits_share_set_entry', () => {
   });
 
   it('needs a grant share of a pinned friend', async () => {
-    const { call } = await setup({ entry: { ...share, source: 'invite', friendId: 'gone' } });
+    const { call } = await setup({ entry: { ...share, source: 'grant', friendId: 'gone' } });
     expect((await call()).text).toContain('has to be shared with this assistant again');
   });
 

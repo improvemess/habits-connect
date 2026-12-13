@@ -86,8 +86,8 @@ export const CLIENT_OVERVIEW = String.raw`
     return card;
   }
 
-  // Habits without a friend in the list: the friend's server did not answer, they come from an old
-  // invite link, or the friend is unknown.
+  // Habits without a friend in the list: the friend's server did not answer, or the
+  // friend is unknown.
   function otherCard(title, shares) {
     var card = element('div', 'card');
     card.appendChild(element('h3', 'card-title', title));
@@ -107,7 +107,7 @@ export const CLIENT_OVERVIEW = String.raw`
     var titles = [];
     state.shares.forEach(function (share) {
       if (share.friend && known[share.friend.friendshipId]) { return; }
-      var title = share.invite ? T.inviteHabits : T.otherHabits;
+      var title = T.otherHabits;
       if (share.friend) { title = share.friend.name || T.friendWithoutName; }
       var key = share.friend ? share.friend.friendshipId : title;
       if (!groups[key]) { groups[key] = { title: title, shares: [] }; titles.push(key); }
