@@ -124,6 +124,12 @@ describe('logging hygiene', () => {
         method: 'tools/call',
         params: { name: 'habits_share_write_status', arguments: { habit: SHARE_ID } },
       });
+    // HTTP API.
+    const api = `/api/v1/habits`;
+    await request(app).get(api).set('Authorization', auth);
+    await request(app).get(`${api}/${SHARE_ID}/entries?from=${STATE}`).set('Authorization', auth);
+    await request(app).get(`${api}/${BODY_SECRET}/entries`).set('Authorization', auth);
+    await request(app).get(api).set('Authorization', `Bearer ${BODY_SECRET}`);
     await call('habits_share_remove', { share: SHARE_ID });
     await call('habits_share_delete_all', { confirm: true });
     await call('habits_share_delete_all', { confirm: BODY_SECRET });
