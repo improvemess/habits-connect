@@ -3,6 +3,16 @@ import { KeyedMutex, type VaultStore } from './vault-store.js';
 export class MemoryVaultStore implements VaultStore {
   private readonly blobs = new Map<string, { data: Uint8Array; lastUsed: Date }>();
   private readonly mutex = new KeyedMutex();
+  private readonly revoked = new Map<string, number>();
+
+  public getRevokedAt(blobId: string): Promise<number | undefined> {
+    return Promise.resolve(this.revoked.get(blobId));
+  }
+
+  public setRevokedAt(blobId: string, at: number): Promise<void> {
+    this.revoked.set(blobId, at);
+    return Promise.resolve();
+  }
 
   public get(blobId: string): Promise<Uint8Array | undefined> {
     const entry = this.blobs.get(blobId);

@@ -185,7 +185,8 @@ Programs that do not speak MCP can use the same functions over HTTP, see
 consent page and choose what they may do.
 
 A program that stays signed in stores tokens on its own machine. Whoever gets them can do what you
-allowed until they expire, and a single program cannot be signed out yet.
+allowed until they expire. **Sign out all clients** under "Advanced" on `/friend` ends that for
+every assistant and program at once; a single one cannot be signed out.
 
 ## Invite links
 

@@ -8,6 +8,8 @@ import {
   AmbiguousShareError,
   type ShareManagementService,
 } from '../shares/share-management.js';
+import { isRevoked } from '../oauth/revocation.js';
+import type { VaultStore } from '../vault/vault-store.js';
 import { deriveFromConnectCode } from '../vault/derive.js';
 import {
   authed,
@@ -50,6 +52,7 @@ function sendError(res: Response, error: unknown): void {
 export interface SharesRouterOptions {
   shares: ShareManagementService;
   secureCookies: boolean;
+  vaultStore: VaultStore;
   friends: { service: FriendService; defaultServer: string };
   habits: HabitOverviewService;
   inbox: InboxService;
@@ -60,7 +63,7 @@ const QUIET_PROBLEMS = new Set(['server-unavailable', 'older-grant']);
 
 /** The `/friend` page and its JSON API: friends, listing and removing shares, deleting all data. */
 export function createSharesRouter(options: SharesRouterOptions): Router {
-  const { shares, secureCookies, friends, habits, inbox } = options;
+  const { shares, secureCookies, friends, habits, inbox, vaultStore } = options;
   const router = Router();
   router.get('/friend', limiter(120), (_req, res) => {
     renderFriendPage(res, friends.defaultServer);
@@ -69,6 +72,18 @@ export function createSharesRouter(options: SharesRouterOptions): Router {
   router.use('/shares/api', noStore, express.json({ limit: '8kb' }));
   router.use('/shares/api/login', limiter(10));
   router.use('/shares/api', limiter(120, true), limiter(30, false, '/inbox'));
+
+  // A session from before "sign out all clients" counts as none.
+  router.use('/shares/api', async (req, _res, next) => {
+    const session = await readSession(req, secureCookies);
+    if (
+      session !== undefined &&
+      (await isRevoked(vaultStore, session.blob.blobId, session.issuedAt))
+    ) {
+      delete req.headers.cookie;
+    }
+    next();
+  });
 
   router.post('/shares/api/login', requireJson, (req, res) => {
     const bytes = parseConnectCode(stringField(req, 'code', 200) ?? '');
@@ -87,6 +102,17 @@ export function createSharesRouter(options: SharesRouterOptions): Router {
     if ((await authedWithCsrf(req, res)) === undefined) {
       return;
     }
+    endSession(res, secureCookies);
+    res.json({ ok: true });
+  });
+
+  // Ends every token and web session of this password, this one included.
+  router.post('/shares/api/clients/signout', requireJson, async (req, res) => {
+    const session = await authedWithCsrf(req, res);
+    if (session === undefined) {
+      return;
+    }
+    await vaultStore.setRevokedAt(session.blob.blobId, Date.now());
     endSession(res, secureCookies);
     res.json({ ok: true });
   });
