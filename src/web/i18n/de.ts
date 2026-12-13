@@ -2,7 +2,7 @@ import type { Texts } from './en.js';
 
 /** German texts; "du", words from `WORDS.md`. */
 export const de: Texts = {
-  appTitle: 'Verbinde deinen KI-Assistenten',
+  appTitle: 'Verbinde deinen Dienst',
   trust: {
     visible:
       'Während er dir antwortet, können dieser Server und seine Betreiber die geteilten Gewohnheiten lesen.',
@@ -38,7 +38,7 @@ export const de: Texts = {
     cancel: 'Abbrechen',
     confirmMissing: 'Bitte bestätige, dass du das Passwort gespeichert hast.',
     nextTitle: 'Danach: App verbinden',
-    next: 'Öffne nach dem Erlauben {address} in diesem Browser, um diesen Assistenten auf deinem Handy hinzuzufügen. Mit dem Erlauben bist du dort 15 Minuten lang angemeldet.',
+    next: 'Öffne nach dem Erlauben {address} in diesem Browser, um diesen Dienst auf deinem Handy hinzuzufügen. Mit dem Erlauben bist du dort 15 Minuten lang angemeldet.',
     returnsTo: 'Nach deiner Antwort geht es zurück zu {host}.',
   },
   codeError: 'Dieses Passwort hat nicht funktioniert. Prüfe es und versuche es erneut.',
@@ -64,21 +64,21 @@ export const de: Texts = {
     guide: 'Benutzerhandbuch (Englisch)',
   },
   friend: {
-    title: 'Dein KI-Assistent',
+    title: 'Dein verbundener Dienst',
     loading: 'Wird geladen',
     landingTitle: 'Freundeslink',
     landingText:
-      'Dieser Link fügt einen KI-Assistenten als Freund in Improvemess Habits hinzu. Er enthält kein Geheimnis.',
-    landingAi: 'Das ist ein KI-Assistent, keine Person.',
+      'Dieser Link fügt einen verbundenen Dienst als Freund in Improvemess Habits hinzu. Er enthält kein Geheimnis.',
+    landingAi:
+      'Das ist ein verbundener Dienst, keine Person. Mit deiner Erlaubnis kann er auch Einträge schreiben.',
     openInApp: 'In der App öffnen',
     getApp: 'App holen',
     safetyNumber: 'Sicherheitsnummer',
     landingCompare: 'Die App zeigt diese Nummer auch an. Vergleiche beide, bevor du bestätigst.',
-    landingManage: 'Bei diesem Assistenten anmelden',
+    landingManage: 'Bei diesem Dienst anmelden',
     signIn: 'Anmelden',
     password: 'Passwort',
-    passwordHint:
-      'Ein Passwort bekommst du, wenn du deinen KI-Assistenten zum ersten Mal verbindest.',
+    passwordHint: 'Ein Passwort bekommst du, wenn du deinen Dienst zum ersten Mal verbindest.',
     step: 'Schritt {n} von 3',
     addTitle: 'Auf deinem Handy hinzufügen',
     addText:
@@ -87,7 +87,7 @@ export const de: Texts = {
     qrLabel: 'QR-Code des Freundeslinks',
     copyLink: 'Link kopieren',
     details: 'Details',
-    linkFingerprint: 'Sicherheitsnummer dieses Assistenten',
+    linkFingerprint: 'Sicherheitsnummer dieses Dienstes',
     name: 'Name in deiner App (optional)',
     useName: 'Diesen Namen verwenden',
     advanced: 'Erweitert',
@@ -104,7 +104,7 @@ export const de: Texts = {
     emojiCheckLost:
       'Dieser Server hat den Emoji-Vergleich früher angeboten und jetzt nicht. Du kannst weiterhin die Sicherheitsnummer vergleichen. Wenn du das nicht erwartet hast, verbinde dich nicht.',
     landingEmojis:
-      'Nachdem du die Anfrage gesendet hast, zeigen die App und die Seite des Assistenten sieben Emojis. Vergleiche sie.',
+      'Nachdem du die Anfrage gesendet hast, zeigen die App und die Seite des Dienstes sieben Emojis. Vergleiche sie.',
     shareTitle: 'Gewohnheit teilen',
     connected: 'Verbunden',
     shareIntro: 'Teile jetzt in der App eine Gewohnheit.',
@@ -114,18 +114,18 @@ export const de: Texts = {
     overviewTitle: 'Freunde und ihre Gewohnheiten',
     noFriends: 'Noch keine Freunde.',
     addFriend: 'Freund hinzufügen',
-    identities: 'Dieser Assistent',
+    identities: 'Dieser Dienst',
     noIdentities: 'Noch auf keinem Server registriert.',
     signOut: 'Abmelden',
     signOutAll: 'Alle Clients abmelden',
     signOutAllHint:
-      'Beendet den Zugriff aller Assistenten und Programme, die dein Passwort nutzen. Jeder muss sich neu anmelden.',
+      'Beendet den Zugriff aller Programme, die dein Passwort nutzen. Jeder muss sich neu anmelden.',
     signedOutAll: 'Alle Clients sind abgemeldet.',
     stay: 'Angemeldet bleiben',
     deleteTitle: 'Alle meine Daten löschen',
     deleteWarning: 'Achtung: Das kann nicht rückgängig gemacht werden.',
     deleteText:
-      'Alle mit diesem Assistenten geteilten Gewohnheiten werden samt Schlüsseln von diesem Server entfernt, und alle seine Freundschaften enden. Freunde müssten erneut teilen. Dein Passwort funktioniert weiter, findet aber nichts.',
+      'Alle mit diesem Dienst geteilten Gewohnheiten werden samt Schlüsseln von diesem Server entfernt, und alle seine Freundschaften enden. Freunde müssten erneut teilen. Dein Passwort funktioniert weiter, findet aber nichts.',
     deleteAck: 'Mir ist klar, dass alles endgültig gelöscht wird.',
     deleteButton: 'Alle meine Daten löschen',
     noScript: 'Diese Seite braucht JavaScript.',
@@ -167,7 +167,7 @@ export const de: Texts = {
     mismatch:
       'Nicht verbunden, es wurde nichts geteilt. Ein Unterschied bedeutet, dass jemand dazwischen sein kann oder dass die Anfrage nicht von deinem Handy kam. Versuche es mit einem neuen Code erneut. Passiert es wieder, verbinde dich nicht über dieses Netzwerk.',
     mismatchRemoved:
-      'Freund entfernt. Ein Unterschied bedeutet, dass jemand dazwischen sein kann oder dass es nicht dein Handy war. Wenn du Gewohnheiten mit diesem Assistenten geteilt hast, beende das Teilen in der App und wechsle auch die Schlüssel.',
+      'Freund entfernt. Ein Unterschied bedeutet, dass jemand dazwischen sein kann oder dass es nicht dein Handy war. Wenn du Gewohnheiten mit diesem Dienst geteilt hast, beende das Teilen in der App und wechsle auch die Schlüssel.',
     checked: 'Geprüft',
     notChecked: 'Nicht geprüft',
     compare: 'Emojis vergleichen',
@@ -192,7 +192,7 @@ export const de: Texts = {
     keep: 'Abbrechen',
     removed: '{name} wurde entfernt.',
     removeHabitAsk:
-      '„{name}“ von diesem Assistenten entfernen? Um sie wieder zu sehen, muss sie erneut geteilt werden.',
+      '„{name}“ von diesem Dienst entfernen? Um sie wieder zu sehen, muss sie erneut geteilt werden.',
     removeFriend: 'Freund entfernen',
     removeFriendAsk:
       '{name} entfernen? Die Gewohnheiten von dort funktionieren hier nicht mehr. Bereits Gelesenes bleibt.',
@@ -224,12 +224,11 @@ export const de: Texts = {
       'Der Server ist nicht erreichbar. Prüfe die Adresse: Der Rechnername muss existieren und antworten.',
     serverNotAllowed: 'Diese Serveradresse ist nicht erlaubt.',
     invalidServer: 'Die Serveradresse ist ungültig.',
-    identityGone:
-      'Der Server kennt diesen Assistenten nicht mehr. Erstelle einen neuen Freundeslink.',
-    noIdentity: 'Dieser Assistent ist auf dem Server noch nicht registriert.',
+    identityGone: 'Der Server kennt diesen Dienst nicht mehr. Erstelle einen neuen Freundeslink.',
+    noIdentity: 'Dieser Dienst ist auf dem Server noch nicht registriert.',
     identityUnreachable:
       'Der Server ist nicht erreichbar. Prüfe die Adresse oder versuche es später.',
-    identityInvalidKey: 'Der Server hat den Schlüssel dieses Assistenten nicht angenommen.',
+    identityInvalidKey: 'Der Server hat den Schlüssel dieses Dienstes nicht angenommen.',
     identityExists: 'Dieser Schlüssel ist auf dem Server bereits registriert.',
     identityLimit: 'Der Server nimmt keine weiteren Registrierungen an.',
     friendRateLimited: 'Zu viele Anfragen an den Server, versuche es gleich noch einmal.',

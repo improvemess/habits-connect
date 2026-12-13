@@ -2,7 +2,7 @@
 
 export type BannerKind = 'warn' | 'error' | 'info' | 'ai' | 'ok';
 
-/** The avatar of an AI assistant: never a letter, so it is not mistaken for a person. */
+/** The avatar of a connected service: never a letter, so it is not mistaken for a person. */
 export const AI_AVATAR =
   '<span class="avatar ai" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor">' +
   '<path d="M12 2l2.2 6.3 6.3 2.2-6.3 2.2L12 19l-2.2-6.3-6.3-2.2 6.3-2.2zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/>' +

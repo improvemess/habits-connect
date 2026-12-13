@@ -61,7 +61,7 @@ const ADVICE: Record<ShareProblem, (subject: Subject) => string> = {
     `${describeSubject(subject)} is no longer shared with you. Remove it with habits_share_remove.`,
   'stale-key': (subject) =>
     `${describeSubject(subject)} cannot be opened anymore. Ask ` +
-    `${subject.sharedBy ?? 'the person who shared it'} to share it with this assistant again, ` +
+    `${subject.sharedBy ?? 'the person who shared it'} to share it with this connected service again, ` +
     `in the app. If you are not friends there yet, set that up first: ${FRIEND_PAGE}`,
 };
 
@@ -210,7 +210,7 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
         '(TSV). "writable" says whether the friend lets you record entries. More fields: ' +
         'serverHost, addedAt, lastCheckInDate, completionRateLast30Days, unit, kind. Status "revoked" means it is no longer shared with you, "stale-key" that it has ' +
         'to be shared again; the text below the table says what to do. Friends share habits ' +
-        `after adding this assistant as a friend in the app: ${FRIEND_PAGE}`,
+        `after adding this connected service as a friend in the app: ${FRIEND_PAGE}`,
       inputSchema: { fields: fieldsInput },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },

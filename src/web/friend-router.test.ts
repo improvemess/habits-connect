@@ -224,7 +224,7 @@ describe('GET /friend', () => {
     expect(res.headers['content-security-policy']).toMatch(/default-src 'none'/);
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.headers['referrer-policy']).toBe('no-referrer');
-    expect(res.text).toContain('value="https://uhabits.oliverlorenz.com"');
+    expect(res.text).toContain('value="https://share.habits.improvemess.com"');
     expect(res.text).not.toMatch(/<script[^>]+src=/);
     expect(res.text).not.toContain('innerHTML');
     expect(res.text).toContain('the people who run it');
@@ -377,7 +377,7 @@ describe('friends API', () => {
       ctx.fns['createVerifiableFriendCodeOrFail']?.mock.calls.at(-1)?.[2];
 
     await post(ctx.app, s, 'link', { serverBaseUrl: SERVER, name: '  ' }).expect(201);
-    expect(nameOfLastCode()).toMatchObject({ displayName: 'AI assistant' });
+    expect(nameOfLastCode()).toMatchObject({ displayName: 'Connected service' });
     await post(ctx.app, s, 'link', { serverBaseUrl: SERVER, name: ' Work bot ' }).expect(201);
     expect(nameOfLastCode()).toMatchObject({ displayName: 'Work bot' });
     await post(ctx.app, s, 'link', { serverBaseUrl: SERVER }).expect(201);
