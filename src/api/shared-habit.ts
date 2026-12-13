@@ -10,11 +10,13 @@ import {
 import type { HabitDetails } from '../habits/overview.js';
 import type { WriteDeps } from '../habits/writes.js';
 import type { InboxService } from '../inbox/inbox-service.js';
+import type { ShareManagementService } from '../shares/share-management.js';
 import { fail, type Caller } from './respond.js';
 
 export interface ApiDeps extends WriteDeps {
   habitOverview: HabitOverviewService;
   inbox: InboxService;
+  shares: ShareManagementService;
 }
 
 const PROBLEM_MESSAGE: Record<ShareProblem, string> = {
