@@ -1,3 +1,9 @@
+## [5.1.0](https://github.com/improvemess/habits-connect/compare/v5.0.0...v5.1.0) (2026-12-13)
+
+### Features
+
+* GET /api/v1/me with a stable account id ([#113](https://github.com/improvemess/habits-connect/issues/113)) ([00ca361](https://github.com/improvemess/habits-connect/commit/00ca361ec1a47b9f520888cb1b4fd6b6fa85dc05)), closes [#108](https://github.com/improvemess/habits-connect/issues/108)
+
 ## [5.0.0](https://github.com/improvemess/habits-connect/compare/v4.0.0...v5.0.0) (2026-12-13)
 
 ### ⚠ BREAKING CHANGES
