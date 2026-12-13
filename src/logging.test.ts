@@ -124,9 +124,9 @@ describe('logging hygiene', () => {
         method: 'tools/call',
         params: { name: 'habits_share_write_status', arguments: { habit: SHARE_ID } },
       });
-    await call('remove_share', { share: SHARE_ID });
-    await call('delete_all_shares', { confirm: true });
-    await call('delete_all_shares', { confirm: BODY_SECRET });
+    await call('habits_share_remove', { share: SHARE_ID });
+    await call('habits_share_delete_all', { confirm: true });
+    await call('habits_share_delete_all', { confirm: BODY_SECRET });
     const garbage = await request(app)
       .post('/mcp')
       .set('Authorization', auth)

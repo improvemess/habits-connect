@@ -56,7 +56,7 @@ export function describeSubject({ shareId, label, name, sharedBy }: Subject): st
 const REVOKED: Mapped = {
   status: 'revoked',
   advice: (subject) =>
-    `${describeSubject(subject)} is no longer shared with you. Remove it with remove_share.`,
+    `${describeSubject(subject)} is no longer shared with you. Remove it with habits_share_remove.`,
 };
 
 const SHARE_AGAIN: Mapped = {

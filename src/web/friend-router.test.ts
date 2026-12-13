@@ -880,7 +880,7 @@ describe('data deletion deregisters first', () => {
     expect(await ctx.store.get(blob.blobId)).toBeUndefined();
   });
 
-  it('tells the delete_all_shares tool result what happened on habits-server', async () => {
+  it('tells the habits_share_delete_all tool result what happened on habits-server', async () => {
     const ctx = setup();
     const s = await login(ctx.app);
     await createLink(ctx, s);
@@ -893,7 +893,7 @@ describe('data deletion deregisters first', () => {
         jsonrpc: '2.0',
         id: 1,
         method: 'tools/call',
-        params: { name: 'delete_all_shares', arguments: { confirm: true } },
+        params: { name: 'habits_share_delete_all', arguments: { confirm: true } },
       })
       .expect(200);
     expect(res.text).toContain('All your shares were deleted from this server.');

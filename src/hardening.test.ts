@@ -108,7 +108,7 @@ describe('use keeps a vault alive (touch)', () => {
   });
 });
 
-describe('delete_all_shares', () => {
+describe('habits_share_delete_all', () => {
   async function seeded(): Promise<{
     app: ReturnType<typeof createApp>;
     store: MemoryVaultStore;
@@ -123,7 +123,7 @@ describe('delete_all_shares', () => {
   it('deletes the vault with confirm=true; the token then sees an empty list', async () => {
     const { app, store, id } = await seeded();
     const auth = await bearer(id);
-    const out = await tool(app, auth, 'delete_all_shares', { confirm: true });
+    const out = await tool(app, auth, 'habits_share_delete_all', { confirm: true });
     expect(out.isError).toBe(false);
     expect(await store.get(id.blobId)).toBeUndefined();
     expect((await tool(app, auth, 'habits_share_list', {})).text).toContain(
@@ -134,15 +134,15 @@ describe('delete_all_shares', () => {
   it('does nothing without confirm=true', async () => {
     const { app, store, id } = await seeded();
     const auth = await bearer(id);
-    const out = await tool(app, auth, 'delete_all_shares', { confirm: false });
+    const out = await tool(app, auth, 'habits_share_delete_all', { confirm: false });
     expect(out.text).toContain('Nothing was deleted');
-    expect((await tool(app, auth, 'delete_all_shares', {})).isError).toBe(true);
+    expect((await tool(app, auth, 'habits_share_delete_all', {})).isError).toBe(true);
     expect(await store.get(id.blobId)).toBeDefined();
   });
 
   it('requires the manage scope', async () => {
     const { app, store, id } = await seeded();
-    const out = await tool(app, await bearer(id, [SCOPE_READ]), 'delete_all_shares', {
+    const out = await tool(app, await bearer(id, [SCOPE_READ]), 'habits_share_delete_all', {
       confirm: true,
     });
     expect(out.isError).toBe(true);

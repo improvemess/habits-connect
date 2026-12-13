@@ -37,8 +37,8 @@ was shared with them. Invite links are not supported.
 | `habits_share_get_entries`  | `habits-share:read`                 | The days of one shared habit                             |
 | `habits_share_set_entry`    | `habits-share:read` and `...:write` | Ask the owner's phone to record a day of a shared habit  |
 | `habits_share_write_status` | `habits-share:read` and `...:write` | Say what became of the entries sent to a shared habit    |
-| `remove_share`              | `habits-share:manage`               | Remove a shared habit by share id or exact label         |
-| `delete_all_shares`         | `habits-share:manage`               | Delete everything shared with you (`confirm: true`)      |
+| `habits_share_remove`       | `habits-share:manage`               | Remove a shared habit by share id or exact label         |
+| `habits_share_delete_all`   | `habits-share:manage`               | Delete everything shared with you (`confirm: true`)      |
 
 Every tool has a title and `readOnlyHint` / `destructiveHint` annotations, and the server sends
 instructions that explain the domain and the usual flow.
@@ -98,7 +98,7 @@ host) to restrict an instance to known habits-servers. See the
 
 - A vault holds at most `MAX_SHARES_PER_BLOB` shares (default 50) and `MAX_BLOB_BYTES` bytes
   (default 131072). Caps are checked before a grant is redeemed.
-- **Delete your data:** call the `delete_all_shares` tool with `confirm: true`, or sign in on
+- **Delete your data:** call the `habits_share_delete_all` tool with `confirm: true`, or sign in on
   `/friend` and use "Delete all my data" (a warning and a confirmation checkbox guard it).
   The vault file with all share keys and reader tokens is removed; existing tokens then simply see
   an empty list. This cannot be undone. If this server is registered as a friend on a

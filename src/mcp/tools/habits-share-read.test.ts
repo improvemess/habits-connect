@@ -244,8 +244,8 @@ describe('habits_share_list', () => {
     expect(
       result.tools.map((t) => [t.name, t.annotations?.['readOnlyHint'], t.title !== undefined]),
     ).toEqual([
-      ['remove_share', false, true],
-      ['delete_all_shares', false, true],
+      ['habits_share_remove', false, true],
+      ['habits_share_delete_all', false, true],
       ['habits_share_list', true, true],
       ['habits_share_get_entries', true, true],
       ['habits_share_set_entry', false, true],
@@ -253,7 +253,7 @@ describe('habits_share_list', () => {
     ]);
     expect(
       result.tools.filter((t) => t.annotations?.['destructiveHint'] === true).map((t) => t.name),
-    ).toEqual(['remove_share', 'delete_all_shares']);
+    ).toEqual(['habits_share_remove', 'habits_share_delete_all']);
     const init = await rpc('initialize', {
       protocolVersion: '2025-06-18',
       capabilities: {},
@@ -388,7 +388,7 @@ describe('habits_share_get_entries', () => {
 
 describe('habits_share_get_entries failures', () => {
   it.each([
-    ['access-revoked', 'revoked', 'remove_share'],
+    ['access-revoked', 'revoked', 'habits_share_remove'],
     ['stale-key', 'stale-key', 'share it with this assistant again'],
     ['reader-expired', 'stale-key', 'share it with this assistant again'],
   ] as const)('maps %s to status %s with advice', async (reason, status, advice) => {
@@ -457,13 +457,13 @@ describe('who shared a habit', () => {
     ]);
   });
 
-  it('names the friend in habits_share_list and remove_share', async () => {
+  it('names the friend in habits_share_list and habits_share_remove', async () => {
     const { app, auth } = await withFriends();
     const list = await call(app, auth, 'habits_share_list');
     expect(list.raw).toContain('Anna');
     expect(list.raw).toContain('a friend without a name');
     expect(list.raw).not.toContain('friendshipId');
-    const removed = await call(app, auth, 'remove_share', { share: 'a' });
+    const removed = await call(app, auth, 'habits_share_remove', { share: 'a' });
     expect(removed.raw).toContain('Anna');
   });
 });
