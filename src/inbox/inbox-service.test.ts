@@ -571,9 +571,10 @@ describe('inbox in the tools', () => {
     expect(text).toContain('A friend shared a new habit with you (share id sh-1).');
     expect(text).not.toContain(READER_TOKEN);
     expect(text).not.toContain(SHARE_KEY.toString('base64url'));
-    expect(listShares).toHaveBeenCalledWith([
-      expect.objectContaining({ shareId: 'sh-1', readerToken: READER_TOKEN }),
-    ]);
+    expect(listShares).toHaveBeenCalledWith(
+      [expect.objectContaining({ shareId: 'sh-1', readerToken: READER_TOKEN })],
+      undefined,
+    );
   });
 
   it('redeems grants for a token with the read scope only', async () => {

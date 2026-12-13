@@ -51,8 +51,9 @@ export async function readOrFail(
   loaded: LoadedShares,
   share: ShareConfig,
   range: { from?: string | undefined; to?: string | undefined },
+  today?: string,
 ): Promise<HabitDetails | undefined> {
-  const read = await readHabit(deps.habitOverview, loaded, share, range);
+  const read = await readHabit(deps.habitOverview, loaded, share, range, today);
   switch (read.kind) {
     case 'ok':
       return read.details;

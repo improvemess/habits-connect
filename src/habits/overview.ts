@@ -22,9 +22,44 @@ export type HabitDetails = HabitEntriesResult & {
   allEntries?: DatedHabitEntry[] | undefined;
 };
 
+/** What the list says about a habit beyond the lib's summary. */
+export type DetailedListItem = HabitListItem & {
+  target?: number | undefined;
+  targetType?: string | undefined;
+  targetUpper?: number | undefined;
+  todayState?: DatedHabitEntry['state'] | 'NONE';
+  todayValue?: number | undefined;
+};
+
 class DetailedHabitOverview extends HabitOverviewService {
   constructor(private readonly source: ShareReaderService) {
     super(source, HabitSummaryService.createInstance());
+  }
+
+  /** As the lib's list, plus target and the entry of `today` (default: the current UTC date). */
+  public override async listShares(
+    shares: ShareConfig[],
+    referenceDate?: string,
+  ): Promise<DetailedListItem[]> {
+    const today = referenceDate ?? new Date().toISOString().slice(0, 10);
+    const reads = new Map<string, Awaited<ReturnType<ShareReaderService['readShareOrFail']>>>();
+    const reader = this.keeping((shared, shareId) => reads.set(shareId, shared));
+    const items = await HabitOverviewService.createInstance(reader).listShares(shares, today);
+    return items.map((item) => {
+      const shared = reads.get(item.shareId);
+      if (shared === undefined) {
+        return item;
+      }
+      const entry = shared.entries.find((e) => e.date === today);
+      return {
+        ...item,
+        target: shared.metadata?.target,
+        targetType: shared.metadata?.targetType,
+        targetUpper: shared.metadata?.targetUpper,
+        todayState: entry?.state ?? 'NONE',
+        todayValue: entry?.value,
+      };
+    });
   }
 
   public override async getEntries(
@@ -32,26 +67,39 @@ class DetailedHabitOverview extends HabitOverviewService {
     shareIdOrLabel: string,
     since?: number,
     range?: EntryDateRange,
+    referenceDate?: string,
   ): Promise<HabitDetails | undefined> {
     let metadata: HabitMetadata | undefined;
     let allEntries: DatedHabitEntry[] | undefined;
-    // Keeps what the lib reads anyway, instead of asking the habits-server twice.
-    const reader = {
-      readShareOrFail: async (
-        ...args: Parameters<ShareReaderService['readShareOrFail']>
-      ): ReturnType<ShareReaderService['readShareOrFail']> => {
-        const shared = await this.source.readShareOrFail(...args);
-        ({ metadata, entries: allEntries } = shared);
-        return shared;
-      },
-    } as unknown as ShareReaderService;
+    const reader = this.keeping((shared) => {
+      ({ metadata, entries: allEntries } = shared);
+    });
     const result = await HabitOverviewService.createInstance(reader).getEntries(
       shares,
       shareIdOrLabel,
       since,
       range,
+      referenceDate,
     );
     return result === undefined ? undefined : { ...result, metadata, allEntries };
+  }
+
+  /** Keeps what the lib reads anyway, instead of asking the habits-server twice. */
+  private keeping(
+    keep: (
+      shared: Awaited<ReturnType<ShareReaderService['readShareOrFail']>>,
+      shareId: string,
+    ) => void,
+  ): ShareReaderService {
+    return {
+      readShareOrFail: async (
+        ...args: Parameters<ShareReaderService['readShareOrFail']>
+      ): ReturnType<ShareReaderService['readShareOrFail']> => {
+        const shared = await this.source.readShareOrFail(...args);
+        keep(shared, args[0].shareId);
+        return shared;
+      },
+    } as unknown as ShareReaderService;
   }
 }
 

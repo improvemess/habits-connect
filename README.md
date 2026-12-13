@@ -102,6 +102,10 @@ needed).
 | `DELETE /api/v1/habits/{shareId}`       | `habits_share_remove`       | `manage`           |
 | `DELETE /api/v1/habits`                 | `habits_share_delete_all`   | `manage`           |
 
+Both `GET` requests for habits take `today=YYYY-MM-DD`, the caller's current day, for streak and
+completion rate (default: the UTC date). The list also has `target`, `targetType`, `targetUpper`,
+`todayState` and `todayValue`.
+
 Scopes are written without their prefix `habits-share:`. Habits are addressed by `shareId` only.
 
 ```bash

@@ -3,7 +3,7 @@ import { listHabits, pendingDays, type LoadedShares } from '../habits/read.js';
 import type { HabitDetails } from '../habits/overview.js';
 import { SCOPE_MANAGE, SCOPE_READ, SCOPE_WRITE } from '../oauth/scopes.js';
 import { fail, handler } from './respond.js';
-import { entriesQuery, entriesResponse, habitListResponse } from './schemas.js';
+import { entriesQuery, entriesResponse, habitListResponse, habitsQuery } from './schemas.js';
 import { findShare, load, readOrFail, type ApiDeps } from './shared-habit.js';
 
 function habitOf(details: HabitDetails, loaded: LoadedShares): Record<string, unknown> {
@@ -26,10 +26,15 @@ function habitOf(details: HabitDetails, loaded: LoadedShares): Record<string, un
 export function addReadRoutes(router: Router, deps: ApiDeps): void {
   router.get(
     '/habits',
-    handler([[SCOPE_READ], [SCOPE_MANAGE]], async (caller, _req, res) => {
+    handler([[SCOPE_READ], [SCOPE_MANAGE]], async (caller, req, res) => {
+      const query = habitsQuery.safeParse(req.query);
+      if (!query.success) {
+        fail(res, 400, 'bad_request', 'today must be one date, as YYYY-MM-DD.');
+        return;
+      }
       const loaded = await load(deps, caller);
       const habits = caller.has(SCOPE_READ)
-        ? await listHabits(deps.habitOverview, loaded)
+        ? await listHabits(deps.habitOverview, loaded, query.data.today)
         : loaded.shares.map(({ shareId, label, sharedBy }) => ({
             shareId,
             label,
@@ -45,7 +50,7 @@ export function addReadRoutes(router: Router, deps: ApiDeps): void {
     handler([[SCOPE_READ]], async (caller, req, res) => {
       const query = entriesQuery.safeParse(req.query);
       if (!query.success) {
-        fail(res, 400, 'bad_request', 'from and to must be one date each, as YYYY-MM-DD.');
+        fail(res, 400, 'bad_request', 'from, to and today must be one date each, as YYYY-MM-DD.');
         return;
       }
       const loaded = await load(deps, caller);
@@ -53,7 +58,7 @@ export function addReadRoutes(router: Router, deps: ApiDeps): void {
       if (share === undefined) {
         return;
       }
-      const details = await readOrFail(res, deps, loaded, share, query.data);
+      const details = await readOrFail(res, deps, loaded, share, query.data, query.data.today);
       if (details === undefined) {
         return;
       }
