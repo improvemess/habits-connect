@@ -112,8 +112,8 @@ phone has done its part:
 3. **Share a habit** in the app: open a habit, tap Sharing and turn on the new friend
    ("AI assistant" unless you named it otherwise). The page shows the habit when it has arrived,
    usually within a minute or two. While the page is not open, the assistant fetches new habits
-   with its next tool call and tells you what was added (name and host, never keys). That needs a
-   client with the permission `habits-share:manage`; a read-only client does not fetch new shares.
+   with its next tool call and tells you what was added (name and host, never keys). A client that may only
+   read does this too.
 
 When you come back, the page shows your friends and the habits they share, with **Add a friend**
 for the next one. "Advanced" holds the server (the default is `https://uhabits.oliverlorenz.com`;
@@ -134,8 +134,8 @@ anything; a friendship exists only after you accept the request.
 
 **Revocation.** If your friend removes you from a habit, the assistant shows the share with status
 `revoked`: remove it from your list with `remove_share`. If your friend rotates the share key, the
-status is `stale-key` until a new grant arrives; open the page or any tool (an assistant with
-`habits-share:manage` fetches new grants itself) or ask your friend to share again. If the sharer removed you as a friend, shares and
+status is `stale-key` until a new grant arrives; open the page or any tool (the assistant
+fetches new grants itself) or ask your friend to share again. If the sharer removed you as a friend, shares and
 friendship end for good; to reconnect create a new friend link.
 
 **Remove a friend** on `<instance>/friend`: the friendship ends on the habits-server and every

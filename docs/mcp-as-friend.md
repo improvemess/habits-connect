@@ -64,7 +64,7 @@ MCP side's requirement list, not the final format.
 2. The Habits app opens the link and, after confirmation, sends a friend request. The page shows it
    with seven emojis (see below), the app shows them too, and the user answers on both.
 3. The user shares a habit in the app and picks the friend. The app uploads a sealed grant.
-4. On the next request of that user (a tool call of a client with `habits-share:manage`), this server fetches the inbox, unseals the
+4. On the next request of that user (a tool call of a client with `habits-share:read` or `habits-share:manage`), this server fetches the inbox, unseals the
    grant with the identity key from the user's vault, redeems it for a per-friend reader token and
    stores the new share. The tools report what was added.
 
@@ -150,8 +150,8 @@ The inbox can only be processed while a request carries the user's `blobKey`. Th
   long enough for typical gaps between uses, or the user shares again.
 
 Implemented in `src/inbox/inbox-service.ts` (`InboxService`), called at the start of
-`habits_share_list` and `habits_share_get_entries`, only if the token has the
-`habits-share:manage` scope:
+`habits_share_list` and `habits_share_get_entries`, if the token has the
+`habits-share:read` or `habits-share:manage` scope:
 
 - Throttled to one run per vault per `INBOX_THROTTLE_SECONDS` (default 60); concurrent calls for a
   vault wait for the running one, so a grant is never redeemed twice. Per grant: the friend must be
@@ -162,9 +162,9 @@ Implemented in `src/inbox/inbox-service.ts` (`InboxService`), called at the star
 - Broken, unverifiable, unknown or duplicate grants and unreachable servers are skipped and
   summarised per host in the tool output (host and label only, never keys or tokens). They are
   not discarded on habits-server.
-- Decision: redeeming writes to the vault, so it needs `habits-share:manage`. A read-only token
-  redeems nothing; its calls show the shares already stored, and the grants wait on habits-server
-  until a client with `habits-share:manage` makes a call.
+- Decision: redeeming writes to the vault, and a read-only token does it too. Otherwise a client
+  that only reads would not see a newly shared habit until another client had fetched it. The
+  grant was sealed to this server by a confirmed friend, so no client chooses what is added.
 
 ## Revocation and key rotation
 
