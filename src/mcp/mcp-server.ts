@@ -5,7 +5,7 @@ import { INSTRUCTIONS } from './tools/wording.js';
 export function createMcpServer(deps: ToolDeps, registerTools: RegisterTools): McpServer {
   const server = new McpServer(
     {
-      name: 'habits-mcp-server',
+      name: 'habits-connect',
       title: 'Improvemess Habits shares',
       version: process.env['APP_VERSION'] ?? 'dev',
     },

@@ -153,7 +153,7 @@ jobs:
           context: .
           push: false
           load: true
-          tags: habits-mcp-server:ci
+          tags: habits-connect:ci
           secrets: |
             npmtoken=${{ secrets.GITHUB_TOKEN }}
           cache-from: type=gha
@@ -166,7 +166,7 @@ jobs:
               -v smoke-data:/data \
               -e JWT_SECRET=smoke-jwt-secret \
               -e PUBLIC_BASE_URL=http://localhost:3000 \
-              habits-mcp-server:ci
+              habits-connect:ci
             for i in $(seq 1 20); do
               curl -fsS http://localhost:3000/health && return 0
               sleep 1

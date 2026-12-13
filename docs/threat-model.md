@@ -1,8 +1,8 @@
 # Threat model
 
-This document describes what the public, multi-tenant habits-mcp-server protects, against whom,
+This document describes what the public, multi-tenant habits-connect protects, against whom,
 and what it deliberately does not protect. It is the reference for the hardening work tracked in
-[issue 9](https://github.com/improvemess/habits-mcp-server/issues/9).
+[issue 9](https://github.com/improvemess/habits-connect/issues/9).
 
 ## Assets
 

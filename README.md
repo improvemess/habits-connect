@@ -1,8 +1,8 @@
-# habits-mcp-server
+# habits-connect
 
-Multi-tenant remote MCP server (OAuth) for reading end-to-end encrypted
-[Improvemess Habits](https://github.com/improvemess/habits) shares and, if the owner of a habit
-allows it, asking to record entries in it.
+Multi-tenant service (OAuth) that connects AI assistants over MCP, and other programs over an
+HTTP API, to end-to-end encrypted [Improvemess Habits](https://github.com/improvemess/habits)
+shares and, if the owner of a habit allows it, asks to record entries in it.
 
 A user connects Claude.ai (or any MCP client) to one public instance via OAuth and adds this
 server as a friend in the Habits app. Friends' shares arrive as grants; each user sees only what
@@ -104,7 +104,7 @@ needed).
 Scopes are written without their prefix `habits-share:`. Habits are addressed by `shareId` only.
 
 ```bash
-curl -H "Authorization: Bearer $ACCESS_TOKEN" https://habits-mcp.example.com/api/v1/habits
+curl -H "Authorization: Bearer $ACCESS_TOKEN" https://habits-connect.example.com/api/v1/habits
 ```
 
 - **Tokens** are those of the [OAuth flow](#oauth-flow) below, the same as for MCP (their resource
@@ -218,7 +218,7 @@ Copy `.env.example` to `.env`.
 | Variable                 | Required | Description                                                                            |
 | ------------------------ | -------- | -------------------------------------------------------------------------------------- |
 | `JWT_SECRET`             | yes      | Source of the key that encrypts all tokens (HKDF)                                      |
-| `PUBLIC_BASE_URL`        | yes      | Public origin, e.g. `https://habits-mcp.example.com` (https, or http on localhost)     |
+| `PUBLIC_BASE_URL`        | yes      | Public origin, e.g. `https://habits-connect.example.com` (https, or http on localhost) |
 | `DATA_DIR`               | no       | Directory for the encrypted vault files (default `./data`)                             |
 | `PORT`                   | no       | Listen port (default `3000`)                                                           |
 | `TRUST_PROXY`            | no       | Number of reverse proxies in front (default `0`), for per-client rate limits           |
@@ -246,4 +246,4 @@ Requires Node 22 or newer. `@improvemess/lib-habits-share` is published to GitHu
 
 Pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/) and drive
 `semantic-release` on `main`; never bump versions by hand. A release builds and pushes
-`ghcr.io/improvemess/habits-mcp-server`.
+`ghcr.io/improvemess/habits-connect`.

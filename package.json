@@ -1,8 +1,8 @@
 {
-  "name": "@improvemess/habits-mcp-server",
+  "name": "@improvemess/habits-connect",
   "version": "0.0.0",
   "private": true,
-  "description": "Multi-tenant remote MCP server (OAuth) for reading end-to-end encrypted Improvemess Habits shares",
+  "description": "Connects AI assistants and other programs to end-to-end encrypted Improvemess Habits shares, over MCP and HTTP (OAuth)",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
@@ -28,7 +28,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/improvemess/habits-mcp-server.git"
+    "url": "git+https://github.com/improvemess/habits-connect.git"
   },
   "license": "UNLICENSED",
   "engines": {

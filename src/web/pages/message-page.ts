@@ -6,7 +6,7 @@ import { layout } from '../ui/layout.js';
 import { card } from '../ui/components.js';
 import { trustStatement } from './trust.js';
 
-const REPOSITORY = 'https://github.com/improvemess/habits-mcp-server/blob/main/docs';
+const REPOSITORY = 'https://github.com/improvemess/habits-connect/blob/main/docs';
 
 export function renderMessagePage(
   res: Response,

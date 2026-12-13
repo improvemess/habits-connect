@@ -5,7 +5,7 @@ detail). It follows the spec for link-less sharing,
 [habits-server#25](https://github.com/improvemess/habits-server/issues/25), and belongs to the epic
 [habits#36](https://github.com/improvemess/habits/issues/36). It is the only way to share with this
 server: invite links were removed
-([habits-mcp-server#32](https://github.com/improvemess/habits-mcp-server/issues/32)). See the
+([habits-connect#32](https://github.com/improvemess/habits-connect/issues/32)). See the
 [user guide](user-guide.md), the [threat model](threat-model.md) and the
 [privacy statement](privacy.md).
 
