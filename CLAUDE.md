@@ -58,6 +58,12 @@ What a user can do with shared habits lives in `src/habits/` (`read.ts`, `submit
 results, no texts) and `src/shares/`; `src/mcp/` only turns it into tool answers. Put new logic
 there, not into a tool handler.
 
+### HTTP API
+
+`src/api/` (below `/api/v1`) does what the MCP tools do; a new capability gets both. Schemas in
+`schemas.ts` validate requests and filter responses; document every route in `openapi.ts`
+(`openapi.test.ts` checks that routes and document match).
+
 ### Outbound requests (SSRF guard)
 
 All requests to habits-servers must go through `createSafeFetch` from `src/security/` (pass it

@@ -178,6 +178,15 @@ Limits:
 - Only entries: no notes, habit settings or pauses.
 - The servers and the friend's app limit how many requests can be sent.
 
+## Other clients (HTTP API)
+
+Programs that do not speak MCP can use the same functions over HTTP, see
+[HTTP API](../README.md#http-api). They sign in like an assistant: you enter your password on the
+consent page and choose what they may do.
+
+A program that stays signed in stores tokens on its own machine. Whoever gets them can do what you
+allowed until they expire, and a single program cannot be signed out yet.
+
 ## Invite links
 
 Invite links are no longer supported, and shares that an earlier version added from one have been
