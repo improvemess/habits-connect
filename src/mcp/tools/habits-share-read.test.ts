@@ -129,10 +129,13 @@ describe('habits_share_list', () => {
         'b\tb\t\tactive\tHabit b\tno\tYES\t3',
       ].join('\n'),
     );
-    expect(listShares).toHaveBeenCalledWith([
-      expect.objectContaining({ shareId: 'a', label: 'a', key: SECRET_KEY }),
-      expect.objectContaining({ shareId: 'b', label: 'Run' }),
-    ]);
+    expect(listShares).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({ shareId: 'a', label: 'a', key: SECRET_KEY }),
+        expect.objectContaining({ shareId: 'b', label: 'Run' }),
+      ],
+      undefined,
+    );
   });
 
   it('selects the requested fields', async () => {
@@ -333,6 +336,7 @@ describe('habits_share_get_entries', () => {
       'a',
       undefined,
       { from: '2026-02-01', to: undefined },
+      undefined,
     );
   });
 

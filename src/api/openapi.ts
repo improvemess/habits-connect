@@ -9,6 +9,7 @@ import {
   entriesResponse,
   entryBody,
   habitListResponse,
+  habitsQuery,
   removeResponse,
   submitResponse,
   writesResponse,
@@ -105,7 +106,9 @@ const OPERATIONS: Record<string, Record<string, Operation>> = {
     get: {
       summary: 'List the habits friends share with you, with a status summary',
       scopes: [[SCOPE_READ], [SCOPE_MANAGE]],
+      query: habitsQuery,
       ok: { 200: json('With the manage scope only, the stored fields', schema(habitListResponse)) },
+      errors: { 400: 'bad_request' },
     },
     delete: {
       summary: 'Delete everything shared with you',

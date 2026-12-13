@@ -155,6 +155,42 @@ describe('GET /api/v1/habits', () => {
   });
 });
 
+describe('today', () => {
+  it('is handed to the list and the entries as the reference date', async () => {
+    const listShares = vi.fn(() => Promise.resolve([listed]));
+    const s = await setup({ listShares });
+    const auth = await s.auth();
+    await request(s.app)
+      .get('/api/v1/habits?today=2026-02-02')
+      .set('Authorization', auth)
+      .expect(200);
+    await request(s.app)
+      .get('/api/v1/habits/a/entries?today=2026-02-02')
+      .set('Authorization', auth)
+      .expect(200);
+
+    expect(listShares).toHaveBeenCalledWith(expect.anything(), '2026-02-02');
+    expect(s.getEntries).toHaveBeenCalledWith(
+      expect.anything(),
+      'a',
+      undefined,
+      expect.anything(),
+      '2026-02-02',
+    );
+  });
+
+  it.each(['habits?today=02.02.2026', 'habits/a/entries?today=2026-13-01'])(
+    'must be a date: %s',
+    async (path) => {
+      const s = await setup();
+      const res = await request(s.app)
+        .get(`/api/v1/${path}`)
+        .set('Authorization', await s.auth());
+      expect(res.status).toBe(400);
+    },
+  );
+});
+
 describe('GET /api/v1/habits/:shareId/entries', () => {
   const get = async (
     s: Awaited<ReturnType<typeof setup>>,
@@ -174,10 +210,16 @@ describe('GET /api/v1/habits/:shareId/entries', () => {
       entries: [{ date: '2026-02-01', state: 'YES' }],
     });
     expect(res.body).not.toHaveProperty('pendingDates');
-    expect(s.getEntries).toHaveBeenCalledWith(expect.anything(), 'a', undefined, {
-      from: '2026-02-01',
-      to: '2026-02-02',
-    });
+    expect(s.getEntries).toHaveBeenCalledWith(
+      expect.anything(),
+      'a',
+      undefined,
+      {
+        from: '2026-02-01',
+        to: '2026-02-02',
+      },
+      undefined,
+    );
   });
 
   it('answers 404 for an unknown share id', async () => {

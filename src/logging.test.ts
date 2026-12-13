@@ -126,7 +126,9 @@ describe('logging hygiene', () => {
       });
     // HTTP API.
     const api = `/api/v1/habits`;
+    await request(app).get('/api/v1/me').set('Authorization', auth);
     await request(app).get(api).set('Authorization', auth);
+    await request(app).get(`${api}?today=${STATE}`).set('Authorization', auth);
     await request(app).get(`${api}/${SHARE_ID}/entries?from=${STATE}`).set('Authorization', auth);
     await request(app).get(`${api}/${BODY_SECRET}/entries`).set('Authorization', auth);
     await request(app).get(api).set('Authorization', `Bearer ${BODY_SECRET}`);

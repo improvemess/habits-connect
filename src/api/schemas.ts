@@ -35,11 +35,27 @@ const listedHabit = storedShare.extend({
   lastCheckInDate: z.string().optional(),
   currentStreakDays: z.number().optional(),
   completionRateLast30Days: z.number().optional(),
+  target: z.number().optional(),
+  targetType: z.string().optional(),
+  targetUpper: z.number().optional(),
+  todayState: z
+    .union([entryState, z.literal('NONE')])
+    .optional()
+    .describe('The entry of `today`; only in the list'),
+  todayValue: z.number().optional(),
 });
 
 export const habitListResponse = z.object({ habits: z.array(listedHabit) });
 
+const today = z.iso
+  .date()
+  .optional()
+  .describe("The caller's current day for streak and rate, YYYY-MM-DD (default: UTC date)");
+
+export const habitsQuery = z.object({ today });
+
 export const entriesQuery = z.object({
+  today,
   from: z.string().max(10).optional().describe('First day, YYYY-MM-DD (inclusive)'),
   to: z.string().max(10).optional().describe('Last day, YYYY-MM-DD (inclusive)'),
 });
@@ -48,9 +64,6 @@ export const entriesResponse = z.object({
   habit: listedHabit.extend({
     revision: z.number(),
     type: z.union([z.string(), z.number()]).optional(),
-    target: z.number().optional(),
-    targetType: z.string().optional(),
-    targetUpper: z.number().optional(),
     frequencyNumerator: z.number().optional(),
     frequencyDenominator: z.number().optional(),
   }),

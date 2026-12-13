@@ -109,8 +109,9 @@ export type ListedHabit = Omit<HabitListItem, 'status' | 'error'> & {
 export async function listHabits(
   overview: HabitOverviewService,
   { shares, stored }: LoadedShares,
+  today?: string,
 ): Promise<ListedHabit[]> {
-  const habits = await overview.listShares(shares);
+  const habits = await overview.listShares(shares, today);
   return habits.map((h) => {
     const problem = problemOfReason(h.errorReason);
     return {
@@ -138,9 +139,10 @@ export async function readHabit(
   { shares }: LoadedShares,
   share: ShareConfig,
   range: EntryDateRange,
+  today?: string,
 ): Promise<HabitRead> {
   try {
-    const details = await overview.getEntries([share], share.shareId, undefined, range);
+    const details = await overview.getEntries([share], share.shareId, undefined, range, today);
     return details === undefined ? { kind: 'unknown' } : { kind: 'ok', details };
   } catch (err) {
     if (err instanceof InvalidDateRangeError) {
