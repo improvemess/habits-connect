@@ -1,3 +1,15 @@
+## [5.0.0](https://github.com/improvemess/habits-connect/compare/v4.0.0...v5.0.0) (2026-12-13)
+
+### ⚠ BREAKING CHANGES
+
+* renamed to habits-connect (image ghcr.io/improvemess/habits-connect). New key derivation strings: existing vaults, tokens and client registrations are not carried over. The friend is named "Connected service" and the default habits-server is https://share.habits.improvemess.com.
+
+  🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+### Features
+
+* habits-connect, connected service and new domain ([#107](https://github.com/improvemess/habits-connect/issues/107)) ([a64fc08](https://github.com/improvemess/habits-connect/commit/a64fc08f7f29f26d4a393b60bc166df122927742)), closes [#95](https://github.com/improvemess/habits-connect/issues/95) [#96](https://github.com/improvemess/habits-connect/issues/96) [#97](https://github.com/improvemess/habits-connect/issues/97) [#98](https://github.com/improvemess/habits-connect/issues/98) [#101](https://github.com/improvemess/habits-connect/issues/101)
+
 ## [4.0.0](https://github.com/improvemess/habits-mcp-server/compare/v3.12.1...v4.0.0) (2026-12-13)
 
 ### ⚠ BREAKING CHANGES
