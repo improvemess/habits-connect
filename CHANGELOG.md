@@ -1,3 +1,9 @@
+## [5.3.0](https://github.com/improvemess/habits-connect/compare/v5.2.0...v5.3.0) (2026-12-13)
+
+### Features
+
+* take the caller's today and list target and today's entry ([#115](https://github.com/improvemess/habits-connect/issues/115)) ([f17b8a6](https://github.com/improvemess/habits-connect/commit/f17b8a62dcaeed28b2c71cfb36d9302d27de06db)), closes [#109](https://github.com/improvemess/habits-connect/issues/109) [#112](https://github.com/improvemess/habits-connect/issues/112)
+
 ## [5.2.0](https://github.com/improvemess/habits-connect/compare/v5.1.0...v5.2.0) (2026-12-13)
 
 ### Features
