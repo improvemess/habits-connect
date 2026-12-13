@@ -1,3 +1,13 @@
+## [4.0.0](https://github.com/improvemess/habits-mcp-server/compare/v3.12.1...v4.0.0) (2026-12-13)
+
+### ⚠ BREAKING CHANGES
+
+* Vaults in the old v1 format are not read anymore, and shares that came from invite links are removed. The tools remove_share and delete_all_shares are now habits_share_remove and habits_share_delete_all, and the list_shares alias is gone. A token with habits-share:read now accepts newly shared habits.
+
+### Features
+
+* HTTP API and cleanup of legacy formats ([#94](https://github.com/improvemess/habits-mcp-server/issues/94)) ([3b6b6b8](https://github.com/improvemess/habits-mcp-server/commit/3b6b6b86719d17fe2f041d7e5c6bfb6a2f366bc2)), closes [#74](https://github.com/improvemess/habits-mcp-server/issues/74) [#75](https://github.com/improvemess/habits-mcp-server/issues/75) [#76](https://github.com/improvemess/habits-mcp-server/issues/76) [#77](https://github.com/improvemess/habits-mcp-server/issues/77) [#78](https://github.com/improvemess/habits-mcp-server/issues/78) [#79](https://github.com/improvemess/habits-mcp-server/issues/79) [#80](https://github.com/improvemess/habits-mcp-server/issues/80) [#81](https://github.com/improvemess/habits-mcp-server/issues/81) [#82](https://github.com/improvemess/habits-mcp-server/issues/82) [#83](https://github.com/improvemess/habits-mcp-server/issues/83) [#84](https://github.com/improvemess/habits-mcp-server/issues/84), references [#84](https://github.com/improvemess/habits-mcp-server/issues/84)
+
 ## [3.12.1](https://github.com/improvemess/habits-mcp-server/compare/v3.12.0...v3.12.1) (2026-12-12)
 
 ### Bug Fixes
