@@ -183,6 +183,12 @@ jobs:
           fi
           docker exec smoke node --input-type=module -e \
             "import { FileVaultStore } from '/app/dist/vault/file-vault-store.js'; await new FileVaultStore('/data').put('smoke', new Uint8Array([1, 2, 3]));"
+          docker stop -t 10 smoke
+          code="$(docker inspect -f '{{.State.ExitCode}}' smoke)"
+          if [ "$code" != "0" ]; then
+            echo "::error::Container ignored SIGTERM (exit code $code)"
+            exit 1
+          fi
           docker rm -f smoke
           run_container
           echo
