@@ -23,7 +23,7 @@ function keyFor(purpose: TokenPurpose): Uint8Array {
         'sha256',
         config.jwtSecret,
         '',
-        `habits-mcp-server token encryption v1:${purpose}`,
+        `habits-connect token encryption v1:${purpose}`,
         32,
       ),
     );
