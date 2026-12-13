@@ -133,7 +133,7 @@ The friend link contains **no secret**: the habits-server, a single-use code tha
 anything; a friendship exists only after you accept the request.
 
 **Revocation.** If your friend removes you from a habit, the assistant shows the share with status
-`revoked`: remove it from your list with `remove_share`. If your friend rotates the share key, the
+`revoked`: remove it from your list with `habits_share_remove`. If your friend rotates the share key, the
 status is `stale-key` until a new grant arrives; open the page or any tool (the assistant
 fetches new grants itself) or ask your friend to share again. If the sharer removed you as a friend, shares and
 friendship end for good; to reconnect create a new friend link.
@@ -193,7 +193,7 @@ without a name" if they chose none). Shares that arrived before this was recorde
 ## Remove shares
 
 On the web page `<instance>/friend` use the remove button next to a share, or ask the assistant to
-remove a share with the `remove_share` tool (by share id or exact label). Removing a share deletes
+remove a share with the `habits_share_remove` tool (by share id or exact label). Removing a share deletes
 its key and reader token from your list on the instance. To revoke the access altogether, ask your
 friend to stop sharing in the Habits app.
 

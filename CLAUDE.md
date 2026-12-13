@@ -40,7 +40,7 @@ domain.
   cap must be checked **before** a grant is redeemed. Anything that reads or writes a vault must
   `touch` it (retention cleanup in `src/vault/cleanup.ts`, started from `index.ts`, not from
   `createApp`).
-- Users can delete their vault (`delete_all_shares` tool, `DELETE /shares/api/blob`). OAuth clients
+- Users can delete their vault (`habits_share_delete_all` tool, `DELETE /shares/api/blob`). OAuth clients
   are deliberately not capped (stateless registration); see `docs/threat-model.md`.
 - `src/logging.test.ts` drives every route and tool with sentinel secrets; when you add a route or
   tool, add it there. The final error handler in `app.ts` must never echo or log error messages.
@@ -79,8 +79,8 @@ empty = any public host) is parsed into `config.allowedShareHosts`. See
 - Share management lives in [src/shares/share-management.ts](src/shares/share-management.ts)
   (`ShareManagementService`: `removeShare`, `listShares`, `deleteAll`, typed errors), independent
   of transport; the MCP tools are in
-  [src/mcp/tools/share-management.ts](src/mcp/tools/share-management.ts) (`remove_share` and
-  `delete_all_shares` need `habits-share:manage`). `habits_share_list` is the only list tool; Tool texts use the
+  [src/mcp/tools/share-management.ts](src/mcp/tools/share-management.ts) (`habits_share_remove` and
+  `habits_share_delete_all` need `habits-share:manage`). `habits_share_list` is the only list tool; Tool texts use the
   words of the design's `WORDS.md` (no "grant" or "stale key"); shared ones are in
   [wording.ts](src/mcp/tools/wording.ts).
 - [habits-share-write.ts](src/mcp/tools/habits-share-write.ts) (`habits_share_set_entry`, scopes

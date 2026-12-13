@@ -54,10 +54,10 @@ async function guarded(run: () => Promise<string>): Promise<ToolResult> {
   }
 }
 
-/** `remove_share` and `delete_all_shares`. Shares are added by grants from friends. */
+/** `habits_share_remove` and `habits_share_delete_all`. Shares are added by grants from friends. */
 export function registerShareManagementTools(server: McpServer, deps: ToolDeps): void {
   server.registerTool(
-    'remove_share',
+    'habits_share_remove',
     {
       title: 'Remove a shared habit',
       description:
@@ -82,7 +82,7 @@ export function registerShareManagementTools(server: McpServer, deps: ToolDeps):
   );
 
   server.registerTool(
-    'delete_all_shares',
+    'habits_share_delete_all',
     {
       title: 'Delete all shared data',
       annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },

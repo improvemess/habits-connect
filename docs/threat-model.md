@@ -96,7 +96,7 @@ Controls the response to every request the instance makes for a share.
   generically, because body-parser errors quote the offending request body. The cleanup job logs
   counts only. A test (`src/logging.test.ts`) drives every route and tool with sentinel secrets and
   asserts that none of them appears in console or access-log output.
-- Data minimisation: users can delete their whole vault themselves (`delete_all_shares` tool with
+- Data minimisation: users can delete their whole vault themselves (`habits_share_delete_all` tool with
   `confirm: true`, or the "Delete all my data" section on `/friend`, which needs the session,
   the CSRF token and an explicit confirmation). If this server was connected as a friend, both
   first end the friendships, decline pending requests and remove the device key on every
@@ -303,14 +303,14 @@ session (`POST /shares/api/session/extend`, session cookie, CSRF header and JSON
 
 ## Status of issue 9
 
-| Item                                                              | Status                                                       |
-| ----------------------------------------------------------------- | ------------------------------------------------------------ |
-| SSRF guard, optional `ALLOWED_SHARE_HOSTS`                        | Mitigated                                                    |
-| Rate limits on `/authorize`, `/token`, `/register`, web API login | Mitigated (per IP)                                           |
-| Rate limit on adding shares                                       | Obsolete: invite redeeming was removed, grants are throttled |
-| Limits for shares per blob and blob size                          | Mitigated (`MAX_SHARES_PER_BLOB`, `MAX_BLOB_BYTES`)          |
-| Limit on registered clients                                       | Not needed, see "Resource exhaustion" above                  |
-| Delete the own blob                                               | Mitigated (`delete_all_shares`, `DELETE /shares/api/blob`)   |
-| Automatic cleanup of unused blobs                                 | Mitigated (`BLOB_RETENTION_DAYS`, `CLEANUP_INTERVAL_HOURS`)  |
-| Logging review (morgan, error handler)                            | Mitigated and covered by a sentinel test                     |
-| Friends path: identity at rest, key swap, metadata, orphans       | Described in "Link-less sharing"                             |
+| Item                                                              | Status                                                           |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------- |
+| SSRF guard, optional `ALLOWED_SHARE_HOSTS`                        | Mitigated                                                        |
+| Rate limits on `/authorize`, `/token`, `/register`, web API login | Mitigated (per IP)                                               |
+| Rate limit on adding shares                                       | Obsolete: invite redeeming was removed, grants are throttled     |
+| Limits for shares per blob and blob size                          | Mitigated (`MAX_SHARES_PER_BLOB`, `MAX_BLOB_BYTES`)              |
+| Limit on registered clients                                       | Not needed, see "Resource exhaustion" above                      |
+| Delete the own blob                                               | Mitigated (`habits_share_delete_all`, `DELETE /shares/api/blob`) |
+| Automatic cleanup of unused blobs                                 | Mitigated (`BLOB_RETENTION_DAYS`, `CLEANUP_INTERVAL_HOURS`)      |
+| Logging review (morgan, error handler)                            | Mitigated and covered by a sentinel test                         |
+| Friends path: identity at rest, key swap, metadata, orphans       | Described in "Link-less sharing"                                 |

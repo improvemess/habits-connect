@@ -87,7 +87,7 @@ responses to your connected client. There is no analytics and no advertising.
 
 - **Access and overview:** the web page `/friend` lists your shares (habit name, friend, host,
   date), never keys or tokens.
-- **Removal of shares and friends:** remove shares on `/friend` or with the `remove_share` tool,
+- **Removal of shares and friends:** remove shares on `/friend` or with the `habits_share_remove` tool,
   and friends on `/friend`.
 - **Deletion of everything:** use the deletion function of your instance if it offers one (it
   first ends your friendships and removes the identity key on the habits-server), or ask
