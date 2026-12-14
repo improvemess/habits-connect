@@ -1,3 +1,11 @@
+## [5.4.0](https://github.com/improvemess/habits-connect/compare/v5.3.0...v5.4.0) (2026-12-14)
+
+* keep the share management tests off the network ([#117](https://github.com/improvemess/habits-connect/issues/117)) ([fd6f7d0](https://github.com/improvemess/habits-connect/commit/fd6f7d0b8ab74d608ccc2f15c39035d79e8b6ec6)), closes [#116](https://github.com/improvemess/habits-connect/issues/116)
+
+### Features
+
+* show joint habits ([#121](https://github.com/improvemess/habits-connect/issues/121)) ([89c853a](https://github.com/improvemess/habits-connect/commit/89c853a257abe819db582fc25a119f79a9c3926e)), closes [#120](https://github.com/improvemess/habits-connect/issues/120)
+
 ## [5.3.0](https://github.com/improvemess/habits-connect/compare/v5.2.0...v5.3.0) (2026-12-13)
 
 ### Features
