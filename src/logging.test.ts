@@ -6,9 +6,19 @@ import { completeFlow, pkcePair, registerClient } from './__tests__/oauth-flow.j
 import { parseConnectCode } from './connect-code/connect-code.js';
 import { deriveFromConnectCode } from './vault/derive.js';
 import { MemoryVaultStore } from './vault/memory-vault-store.js';
-import { bearer } from './__tests__/auth.js';
+import { bearer, newVaultIdentity } from './__tests__/auth.js';
 import { updateShares } from './vault/update-shares.js';
 import { SCOPE_READ, SCOPE_WRITE } from './oauth/scopes.js';
+import {
+  JOINT_DAY,
+  JOINT_ID,
+  MEMBER_FINGERPRINT,
+  MEMBER_NAME,
+  jointFetch,
+  jointShare,
+} from './__tests__/joint.js';
+import { createHabitOverview } from './habits/overview.js';
+import { sealShares } from './vault/seal.js';
 
 const KEY = 'SENTINELSHAREKEY0123456789';
 const INVITE = `https://habits.example.com/invite/SENTINELINVITECODE#k=${KEY}&v=1`;
@@ -244,6 +254,33 @@ describe('logging hygiene', () => {
     ];
     for (const secret of secrets) {
       expect(logged, `log leaked ${secret.slice(0, 12)}`).not.toContain(secret);
+    }
+  });
+
+  it('writes nothing about the members of a joint habit to the logs', async () => {
+    const output = captureOutput();
+    const identity = newVaultIdentity();
+    const store = new MemoryVaultStore();
+    await store.put(identity.blobId, sealShares([jointShare], identity.blobKey, identity.blobId));
+    const app = createApp({ vaultStore: store, habitOverview: createHabitOverview(jointFetch()) });
+    const auth = await bearer(identity);
+    for (const [name, args] of [
+      ['habits_share_list', {}],
+      ['habits_share_get_entries', { habit: jointShare.shareId }],
+    ] as const) {
+      await request(app)
+        .post('/mcp')
+        .set('Accept', 'application/json, text/event-stream')
+        .set('Authorization', auth)
+        .send({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } });
+    }
+    await request(app).get(`/api/v1/habits?today=${JOINT_DAY}`).set('Authorization', auth);
+    await request(app).get(`/api/v1/habits/j/entries`).set('Authorization', auth);
+
+    const logged = output();
+    expect(logged).toContain('POST /mcp');
+    for (const secret of [JOINT_ID, MEMBER_NAME, MEMBER_FINGERPRINT, jointShare.readerToken]) {
+      expect(logged, `log leaked ${secret}`).not.toContain(secret);
     }
   });
 });

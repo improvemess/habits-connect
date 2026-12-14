@@ -45,4 +45,11 @@ describe('OpenAPI contract', () => {
     );
     expect(documented.sort()).toEqual([...new Set(routes())].sort());
   });
+
+  it('documents what is said about joint habits', async () => {
+    const paths = JSON.stringify((await spec()).paths);
+    for (const field of ['"joint"', '"jointlyDoneToday"', '"missingMembers"']) {
+      expect(paths).toContain(field);
+    }
+  });
 });

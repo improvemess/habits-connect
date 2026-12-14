@@ -104,7 +104,8 @@ const OPERATIONS: Record<string, Record<string, Operation>> = {
   },
   '/habits': {
     get: {
-      summary: 'List the habits friends share with you, with a status summary',
+      summary:
+        'List the habits friends share with you, with a status summary; for joint habits also whether all members did it',
       scopes: [[SCOPE_READ], [SCOPE_MANAGE]],
       query: habitsQuery,
       ok: { 200: json('With the manage scope only, the stored fields', schema(habitListResponse)) },
@@ -128,7 +129,8 @@ const OPERATIONS: Record<string, Record<string, Operation>> = {
   },
   '/habits/{shareId}/entries': {
     get: {
-      summary: 'The days of one shared habit, with its unit, target and status summary',
+      summary:
+        'The days of one shared habit, with its unit, target and status summary; for joint habits also whether all members did it',
       scopes: [[SCOPE_READ]],
       query: entriesQuery,
       ok: { 200: json('Days without an item have no entry', schema(entriesResponse)) },

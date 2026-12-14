@@ -6,6 +6,7 @@ import {
   type DatedHabitEntry,
   type EntryDateRange,
   type HabitEntriesResult,
+  type HabitJointStatus,
   type HabitListItem,
   type HabitMetadata,
   type ShareConfig,
@@ -30,6 +31,29 @@ export type DetailedListItem = HabitListItem & {
   todayState?: DatedHabitEntry['state'] | 'NONE';
   todayValue?: number | undefined;
 };
+
+/** What the API and the tools say about a habit done together: no ids, names or fingerprints. */
+export interface JointFields {
+  joint: boolean;
+  /** Absent if the sharer's phone has sent no result for today. */
+  jointlyDoneToday?: boolean | undefined;
+  missingMembers?: number | undefined;
+}
+
+export function jointFields(status: HabitJointStatus | undefined): JointFields {
+  if (status === undefined) {
+    return { joint: false };
+  }
+  const { doneToday, doneCount, memberCount } = status;
+  return {
+    joint: true,
+    jointlyDoneToday: doneToday,
+    missingMembers:
+      doneCount === undefined || memberCount === undefined
+        ? undefined
+        : Math.max(0, memberCount - doneCount),
+  };
+}
 
 class DetailedHabitOverview extends HabitOverviewService {
   constructor(private readonly source: ShareReaderService) {

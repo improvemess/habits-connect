@@ -9,7 +9,7 @@ import {
   type ShareConfig,
 } from '@improvemess/lib-habits-share';
 import { findHabit, type HabitSearch } from '../../habits/find-habit.js';
-import type { HabitDetails } from '../../habits/overview.js';
+import { jointFields, type HabitDetails, type JointFields } from '../../habits/overview.js';
 import {
   listHabits,
   loadShares,
@@ -40,6 +40,28 @@ const DEFAULT_LIST_FIELDS: (keyof HabitListItem | 'writable')[] = [
   'currentStatus',
   'currentStreakDays',
 ];
+const JOINT_LIST_FIELDS = ['joint', 'jointlyDoneToday', 'missingMembers'];
+
+const JOINT_HELP =
+  'A joint habit is done together: it only counts as done when every member did it. ' +
+  '"currentStatus" and the entries say what the person sharing it recorded, "jointlyDoneToday" ' +
+  'what all members did (for weekly, monthly or yearly goals: this week, month or year) and ' +
+  '"missingMembers" how many have not (yet) done it. If both are empty, there is no result, ' +
+  'which does not mean it was missed. ';
+
+function yesNo(value: boolean | undefined): string | undefined {
+  return value === undefined ? undefined : writableText(value);
+}
+
+/** The joint columns of a table, as text. */
+function jointColumns({ joint, jointlyDoneToday, missingMembers }: Partial<JointFields>): {
+  joint: string | undefined;
+  jointlyDoneToday: string | undefined;
+  missingMembers: number | undefined;
+} {
+  return { joint: yesNo(joint), jointlyDoneToday: yesNo(jointlyDoneToday), missingMembers };
+}
+
 /** What the tools know about a shared habit when they tell the user about a problem with it. */
 interface Subject {
   shareId: string;
@@ -117,6 +139,9 @@ function summaryTable(result: HabitDetails): string {
         ? undefined
         : `${meta.frequencyNumerator} per ${meta.frequencyDenominator} days`,
   };
+  if (result.joint !== undefined) {
+    Object.assign(columns, jointColumns(jointFields(result.joint)));
+  }
   return [Object.keys(columns).join('\t'), Object.values(columns).map(cellText).join('\t')].join(
     '\n',
   );
@@ -207,7 +232,9 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
       title: 'List shared habits',
       description:
         'List the habits friends share with you, with who shared each one and a status summary ' +
-        '(TSV). "writable" says whether the friend lets you record entries. More fields: ' +
+        '(TSV). "writable" says whether the friend lets you record entries. ' +
+        JOINT_HELP +
+        'More fields: ' +
         'serverHost, addedAt, lastCheckInDate, completionRateLast30Days, unit, kind. Status "revoked" means it is no longer shared with you, "stale-key" that it has ' +
         'to be shared again; the text below the table says what to do. Friends share habits ' +
         `after adding this connected service as a friend in the app: ${FRIEND_PAGE}`,
@@ -229,6 +256,7 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
         return text([NOTHING_SHARED, ...notices].join('\n'));
       }
       let rows: Record<string, unknown>[];
+      let listFields: string[] = STORED_FIELDS;
       const hints: string[] = [];
       if (canRead) {
         const habits = await listHabits(deps.habitOverview, loaded);
@@ -236,8 +264,11 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
           if (h.problem !== undefined) {
             hints.push(advice(h.problem, h));
           }
-          return { ...h, writable: writableText(h.writable) };
+          return { ...h, writable: writableText(h.writable), ...jointColumns(h) };
         });
+        listFields = habits.some((h) => h.joint === true)
+          ? [...DEFAULT_LIST_FIELDS, ...JOINT_LIST_FIELDS]
+          : DEFAULT_LIST_FIELDS;
       } else {
         rows = loaded.shares.map(({ shareId, label, sharedBy }) => ({
           shareId,
@@ -246,7 +277,7 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
           ...loaded.stored.get(shareId),
         }));
       }
-      const table = toTsv(rows, fields ?? (canRead ? DEFAULT_LIST_FIELDS : STORED_FIELDS));
+      const table = toTsv(rows, fields ?? listFields);
       const extra = [...notices, ...hints];
       return {
         content: [
@@ -266,7 +297,9 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
         'habit by its name, share id or label, and add the friend if several friends share one ' +
         'like it. If several habits match, the candidates are returned. Use from/to for a period ' +
         '("this week", "in November"); the summary (streak, completion rate) describes today, ' +
-        'not the period. Days without a row have no entry. Days with a sent entry that is not ' +
+        'not the period. Days without a row, or with state UNKNOWN, have no entry. ' +
+        JOINT_HELP +
+        'Days with a sent entry that is not ' +
         'recorded yet are named below the table.',
       inputSchema: {
         habit: z.string().min(1).max(200).describe('Habit name, share id or label'),
@@ -319,7 +352,13 @@ export function registerReadTools(server: McpServer, deps: ToolDeps): void {
           : { _meta: { [CARD_META_KEY]: habitCard(result, metadata, Date.now(), to) } }),
         content: [
           { type: 'text' as const, text: summaryTable(result) },
-          { type: 'text' as const, text: toTsv(result.entries, fields ?? DEFAULT_ENTRY_FIELDS) },
+          {
+            type: 'text' as const,
+            text: toTsv(
+              result.entries.map(({ date, state, value }) => ({ date, state, value })),
+              fields ?? DEFAULT_ENTRY_FIELDS,
+            ),
+          },
           ...(pending === undefined ? [] : [{ type: 'text' as const, text: pending }]),
           ...notices,
         ],

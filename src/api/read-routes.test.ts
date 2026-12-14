@@ -100,6 +100,7 @@ describe('GET /api/v1/habits', () => {
           addedAt: '2026-01-01T00:00:00.000Z',
           status: 'active',
           writable: true,
+          joint: false,
           name: 'Running',
           currentStatus: 'YES',
           currentStreakDays: 3,

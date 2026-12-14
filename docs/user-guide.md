@@ -150,6 +150,13 @@ Create a new password, create a new friend link and ask your friends to share ag
 identity and friendships expire on the habits-server by themselves (after 12 months of not being
 used there). Deleting your data yourself, with the password still at hand, cleans them up at once.
 
+## Joint habits
+
+A joint habit is done together: it only counts as done when every member did it. If a friend shares
+one with the assistant, you can ask "Did we all do our steps today?". The assistant learns whether
+every member did it and how many have not yet, as the friend's phone last sent it. It does not
+learn who the other members are.
+
 ## Recording entries
 
 The assistant can record a day of a friend's habit: check it off, set a value or add to it. Three

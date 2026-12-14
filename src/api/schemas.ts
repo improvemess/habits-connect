@@ -43,6 +43,21 @@ const listedHabit = storedShare.extend({
     .optional()
     .describe('The entry of `today`; only in the list'),
   todayValue: z.number().optional(),
+  joint: z.boolean().optional().describe('A joint habit: done only when every member did it'),
+  jointlyDoneToday: z
+    .boolean()
+    .optional()
+    .describe(
+      'Joint habits: whether every member did it, for the day, week, month or year containing `today`. Absent: no result, which does not mean missed',
+    ),
+  missingMembers: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe(
+      'Joint habits: how many members have not (yet) done it; absent together with jointlyDoneToday',
+    ),
 });
 
 export const habitListResponse = z.object({ habits: z.array(listedHabit) });
