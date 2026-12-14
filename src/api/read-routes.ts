@@ -1,6 +1,6 @@
 import type { Router } from 'express';
 import { listHabits, pendingDays, type LoadedShares } from '../habits/read.js';
-import type { HabitDetails } from '../habits/overview.js';
+import { jointFields, type HabitDetails } from '../habits/overview.js';
 import { SCOPE_MANAGE, SCOPE_READ, SCOPE_WRITE } from '../oauth/scopes.js';
 import { fail, handler } from './respond.js';
 import { entriesQuery, entriesResponse, habitListResponse, habitsQuery } from './schemas.js';
@@ -11,6 +11,7 @@ function habitOf(details: HabitDetails, loaded: LoadedShares): Record<string, un
   return {
     ...loaded.stored.get(details.shareId),
     ...details,
+    ...jointFields(details.joint),
     writable: details.permissions?.includes('write') === true,
     name: metadata?.name,
     type: metadata?.type,

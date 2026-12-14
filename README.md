@@ -65,6 +65,23 @@ only a small default set of columns is returned.
   entries (`date,state,value`). Streak and completion rate describe today, not the period. The
   period is applied after decryption; the habits-server does not learn it.
 
+#### Joint habits
+
+A joint habit is done together and only counts as done when every member did it. Both read tools and
+both `GET` requests for habits say this about the unit (day, week, month or year) containing today:
+
+| Field              | Type    | Meaning                                                             |
+| ------------------ | ------- | ------------------------------------------------------------------- |
+| `joint`            | boolean | Done together (`yes` / `no` in the tools).                          |
+| `jointlyDoneToday` | boolean | Every member did it. Members with a skip or pause are not expected. |
+| `missingMembers`   | integer | Members who have not (yet) done it.                                 |
+
+The last two are absent if the sharer's phone has sent no result, which does not mean that it was
+missed. The result is what that phone knows; for goals over a rolling period it is only current after
+the phone published it today. `currentStatus`, `todayState` and the entries stay what the sharer
+recorded themselves; a day with state `UNKNOWN` has no entry. Member names and fingerprints are never
+given out. In the tools the list shows the three columns by default if a habit is a joint one.
+
 ### Recording entries
 
 `habits_share_set_entry` works on habits whose owner allows it (column `writable` of the read

@@ -13,7 +13,13 @@ import type { VaultBlob } from '../shares/share-management.js';
 import { openVault, type VaultLimits } from '../vault/seal.js';
 import { emptyVault, type VaultDocument } from '../vault/vault-document.js';
 import type { VaultStore } from '../vault/vault-store.js';
-import { redactSecrets, toShareConfigs, type HabitDetails } from './overview.js';
+import {
+  jointFields,
+  redactSecrets,
+  toShareConfigs,
+  type HabitDetails,
+  type JointFields,
+} from './overview.js';
 import { isWaiting, listWrites, type WriteDeps } from './writes.js';
 
 /** Why a shared habit cannot be read, in the cases the user can act on. */
@@ -94,16 +100,17 @@ function problemOfError(err: unknown): ShareProblem | undefined {
   return err instanceof DecryptionFailedError ? 'stale-key' : undefined;
 }
 
-export type ListedHabit = Omit<HabitListItem, 'status' | 'error'> & {
-  serverHost?: string;
-  addedAt?: string;
-  status: HabitListItem['status'] | ShareProblem;
-  error?: string | undefined;
-  /** Set if the user can do something about the failure. */
-  problem?: ShareProblem | undefined;
-  /** Whether the friend allows recording entries in this habit. */
-  writable: boolean;
-};
+export type ListedHabit = Omit<HabitListItem, 'status' | 'error' | 'joint'> &
+  Partial<JointFields> & {
+    serverHost?: string;
+    addedAt?: string;
+    status: HabitListItem['status'] | ShareProblem;
+    error?: string | undefined;
+    /** Set if the user can do something about the failure. */
+    problem?: ShareProblem | undefined;
+    /** Whether the friend allows recording entries in this habit. */
+    writable: boolean;
+  };
 
 /** Every shared habit with its status, read from the habits-servers. */
 export async function listHabits(
@@ -112,11 +119,13 @@ export async function listHabits(
   today?: string,
 ): Promise<ListedHabit[]> {
   const habits = await overview.listShares(shares, today);
-  return habits.map((h) => {
+  return habits.map(({ joint, ...h }) => {
     const problem = problemOfReason(h.errorReason);
     return {
       ...h,
       ...stored.get(h.shareId),
+      // of a habit that could not be read it is unknown whether it is done together
+      ...(h.error === undefined ? jointFields(joint) : {}),
       problem,
       writable: h.permissions?.includes('write') === true,
       status: problem ?? h.status,
