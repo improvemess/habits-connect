@@ -49,8 +49,8 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
-    "@semantic-release/changelog": "^7.0.0",
-    "@semantic-release/git": "^11.0.1",
+    "@semantic-release/changelog": "^8.0.0",
+    "@semantic-release/git": "^12.0.0",
     "@seriousme/openapi-schema-validator": "^2.12.0",
     "@types/express": "^5.0.6",
     "@types/morgan": "^1.9.10",
